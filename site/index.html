@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SkyVault 天际存档箱 — 《都市：天际线 2》云存档与 Mod 全量同步手册</title>
+  <meta name="description" content="SkyVault（天际存档箱）开源项目主页、客户端操作手册与自建服务端部署指南。" />
+  <link rel="icon" type="image/png" href="app.png" />
+  <link rel="apple-touch-icon" href="app.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <img src="app.png" alt="SkyVault" />
+        <span>SkyVault 天际存档箱</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">核心特性</a>
+        <a href="#client-guide">操作手册</a>
+        <a href="#server-deploy">服务端部署</a>
+        <a href="#security">安全架构</a>
+        <a class="keep-mobile" href="https://github.com/ioucode/skyvault" target="_blank" rel="noopener">GitHub</a>
+        <button id="theme-toggle" class="theme-btn" type="button">🌙 深色</button>
+      </nav>
+    </div>
+  </header>
+
+  <section id="top" class="hero">
+    <img class="hero-icon" src="app.png" alt="SkyVault Icon" />
+    <h1>SkyVault · 天际存档箱</h1>
+    <p>
+      《都市：天际线 2》（Cities: Skylines II）专用开源<strong>云存档 + Mod 全量同步</strong>工具。
+      Windows 原生单文件客户端（WPF / .NET 10），零侵入 Steam，支持同步盘 / WebDAV / S3 / R2，并可选配自建 Go 端到端加密后台。
+    </p>
+    <div class="badges">
+      <span class="badge">Windows 10 / 11 x64</span>
+      <span class="badge">.NET 10 WPF 单文件</span>
+      <span class="badge">GHCR 多架构镜像 (amd64 / arm64)</span>
+      <span class="badge">Apache-2.0 开源协议</span>
+    </div>
+    <div class="cta-row">
+      <a class="btn primary" href="https://github.com/ioucode/skyvault/releases/latest" target="_blank" rel="noopener">下载 Windows 客户端 (.exe)</a>
+      <a class="btn" href="#client-guide">阅读客户端操作手册</a>
+      <a class="btn" href="#server-deploy">自建服务端部署指南</a>
+      <a class="btn" href="https://github.com/ioucode/skyvault" target="_blank" rel="noopener">查看源码仓库</a>
+    </div>
+  </section>
+
+  <div class="layout">
+    <aside class="toc" aria-label="页面目录">
+      <div class="toc-title">文档目录</div>
+      <a href="#features" class="active">1. 核心特性与同步范围</a>
+      <a href="#client-guide">2. 客户端操作手册</a>
+      <a href="#steam-launch">3. Steam 启动项联动</a>
+      <a href="#server-deploy">4. 服务端部署（Docker）</a>
+      <a href="#k8s-deploy">5. Kubernetes Helm 部署</a>
+      <a href="#env-vars">6. 服务端环境变量详解</a>
+      <a href="#security">7. 安全与加密架构</a>
+      <a href="#faq">8. 常见问题 FAQ</a>
+    </aside>
+
+    <main>
+      <section id="features" class="card">
+        <h2>1. 核心特性与同步范围</h2>
+        <p>
+          相比 Steam 官方云存档仅同步少量存档文件，SkyVault 直接面向《天际线 2》游戏数据目录（<code>%USERPROFILE%\AppData\LocalLow\Colossal Order\Cities Skylines II</code>），
+          把城市存档、地图、Paradox Mods 订阅缓存与本地 Mod 配置一次性保持多机一致。
+        </p>
+
+        <div class="grid-2">
+          <div class="mini-card">
+            <strong>内容寻址 + 不可变历史版本</strong>
+            <p>所有文件按 SHA-256 存入 <code>blobs/</code>，相同内容全局只传一次；每次同步生成独立清单，不覆盖旧版本，随时一键回滚。</p>
+          </div>
+          <div class="mini-card">
+            <strong>三方比对 + 本地备份防丢档</strong>
+            <p>仅同步单边变更；双边冲突可选「保留两者 / 用本机 / 用云端」；覆盖或删除前自动移入本地备份。</p>
+          </div>
+          <div class="mini-card">
+            <strong>游戏中自动快照 + 关机保护</strong>
+            <p>游戏运行时定时给写完的存档拍快照防坏档；同步中向 Windows 登记暂缓关机，避免中途损坏。</p>
+          </div>
+          <div class="mini-card">
+            <strong>完全无侵入、独立可用</strong>
+            <p>不注入 Steam、不修改游戏本体；默认本地模式开箱即用，支持同步盘 / WebDAV / S3 / 自建后台。</p>
+          </div>
+        </div>
+
+        <h3>默认同步目录</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>范围</th><th>相对路径</th><th>默认启用</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>城市存档</td><td><code>Saves/**</code>（<code>.cok</code> + <code>.cok.cid</code>）</td><td>✅ 是</td></tr>
+              <tr><td>地图</td><td><code>Maps/**</code></td><td>✅ 是</td></tr>
+              <tr><td>Paradox Mods 订阅</td><td><code>.cache/Mods/mods_subscribed/**</code>、<code>.cache/Mods/playsets_metadata/**</code></td><td>✅ 是</td></tr>
+              <tr><td>本地 Mod</td><td><code>Mods/**</code>（含 <code>.</code> 开头已禁用目录）</td><td>✅ 是</td></tr>
+              <tr><td>Mod 设置与数据</td><td><code>ModsSettings/**</code>、<code>ModsData/**</code></td><td>✅ 是</td></tr>
+              <tr><td>游戏设置</td><td>根目录 <code>*.coc</code>（画质/键位等本机相关）</td><td>❌ 否</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <strong>提示：</strong>日志（<code>*.log</code>、<code>Logs/</code>）永不同步。Paradox Mods 订阅关系保存在 Paradox 账号中，多台电脑请登录<strong>同一个 Paradox 账号</strong>，避免游戏启动时清理未订阅的 Mod。
+        </div>
+      </section>
+
+      <section id="client-guide" class="card">
+        <h2>2. 客户端操作手册</h2>
+
+        <h3>第一步：下载与校验</h3>
+        <ol>
+          <li>前往 <a href="https://github.com/ioucode/skyvault/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> 下载 <code>SkyVault.exe</code> 和校验文件 <code>SkyVault.exe.sha256</code>。</li>
+          <li>将 <code>SkyVault.exe</code> 放到固定目录（例如 <code>D:\Tools\SkyVault\SkyVault.exe</code>），无需安装，双击即可运行。</li>
+          <li>可选：在 PowerShell 中核对 SHA-256 校验值：</li>
+        </ol>
+        <div class="code-block">
+          <pre><code>Get-FileHash .\SkyVault.exe -Algorithm SHA256</code></pre>
+        </div>
+
+        <h3>第二步：选择存储方式（4 种模式任选）</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>存储方式</th><th>适合人群</th><th>配置说明</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>同步盘文件夹</strong>（默认）</td>
+                <td>已有 OneDrive / 坚果云 / 移动云盘 PC 客户端</td>
+                <td>在「设置 → 存储方式」选择本地同步目录即可。本工具只写入不可变新文件，不会产生网盘冲突副本。</td>
+              </tr>
+              <tr>
+                <td><strong>WebDAV / NAS</strong></td>
+                <td>有坚果云、Nextcloud、群晖、QNAP、TrueNAS、OMV</td>
+                <td>内置主流服务商地址模板，填入账号密码（通过 Windows DPAPI 加密保存在本机）。</td>
+              </tr>
+              <tr>
+                <td><strong>S3 兼容存储</strong></td>
+                <td>有 Cloudflare R2、AWS S3、MinIO 等对象存储</td>
+                <td>填入 Endpoint、Bucket、Region（R2 填 <code>auto</code>）、Access Key / Secret Key；MinIO/R2 建议勾选 Path-style。</td>
+              </tr>
+              <tr>
+                <td><strong>自建云端账号后台</strong></td>
+                <td>多台电脑共享加密配置、需要托管 R2 存储与自动更新</td>
+                <td>点击左下角账号入口 →「登录云账号」，输入你的后台地址、用户名和密码即可。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>第三步：日常同步与恢复</h3>
+        <ul>
+          <li><strong>一键同步</strong>：在概览页点击「同步」，程序先扫描变更并做三方比对；若发生双边冲突会弹窗让你选择「保留两者 / 用本机 / 用云端」。</li>
+          <li><strong>退出游戏自动同步</strong>：开启「设置 → 退出游戏后自动同步」并保持托盘常驻，每次退出《天际线 2》后自动上传最新存档与 Mod。</li>
+          <li><strong>历史版本与本地快照</strong>：在「历史版本」页可随时将云端任意历史版本还原到本机；在「本地备份」页可恢复游戏中定时拍下的存档快照，或直接导入外部 <code>.cok</code> 存档文件。</li>
+          <li><strong>数据与日志目录</strong>：所有本机配置（<code>config.json</code>）、同步日志（<code>sync.log</code>）与本地备份均位于 <code>%LOCALAPPDATA%\CS2CloudSync</code>。</li>
+        </ul>
+      </section>
+
+      <section id="steam-launch" class="card">
+        <h2>3. Steam 启动项联动（推荐）</h2>
+        <p>
+          配置 Steam 启动选项后，以后直接从 Steam 点「开始游戏」也会先由 SkyVault 同步云端最新存档，再拉起游戏；退出游戏后再自动同步回云端。
+        </p>
+        <ol>
+          <li>在 Steam 库中右键 <strong>Cities: Skylines II</strong> → <strong>属性</strong> → <strong>通用</strong> → <strong>启动选项</strong>。</li>
+          <li>在 SkyVault「设置 → Steam 启动项」点击「复制」，粘贴以下格式命令（注意替换为你自己的实际路径）：</li>
+        </ol>
+        <div class="code-block">
+          <pre><code>"D:\Tools\SkyVault\SkyVault.exe" --steam-launch %command%</code></pre>
+        </div>
+      </section>
+
+      <section id="server-deploy" class="card">
+        <h2>4. 服务端部署（Docker Compose / GHCR 多架构镜像）</h2>
+        <p>
+          如果你只需要同步盘 / WebDAV / S3，<strong>可以完全不部署服务端</strong>。
+          若希望多台电脑通过账号同步加密配置、启用托管 R2 存储、使用网页管理端或客户端自动更新，推荐使用 GHCR 官方多架构镜像（同时支持 <code>linux/amd64</code> 与 <code>linux/arm64</code>）：
+        </p>
+        <div class="code-block">
+          <pre><code>docker pull ghcr.io/ioucode/skyvault-server:latest</code></pre>
+        </div>
+
+        <h3>步骤 1：准备配置并一键启动</h3>
+        <div class="code-block">
+          <pre><code>mkdir -p skyvault-server && cd skyvault-server
+curl -fsSLO https://raw.githubusercontent.com/ioucode/skyvault/main/deploy/docker-compose.yml
+curl -fsSLO https://raw.githubusercontent.com/ioucode/skyvault/main/deploy/.env.example
+cp .env.example .env
+
+# 编辑 .env，至少修改 POSTGRES_PASSWORD（以及可选的 S3/R2、OIDC 配置）
+vi .env
+
+docker compose up -d</code></pre>
+        </div>
+
+        <h3>步骤 2：创建首个管理员账号</h3>
+        <div class="code-block">
+          <pre><code>docker compose exec skyvault /cs2sync-server create-user admin --admin</code></pre>
+        </div>
+        <p>
+          命令会打印一个 7 天内有效的一次性激活码（形如 <code>ABCD-EFGH-JKMN</code>）。
+          打开浏览器访问你的服务端地址 → 点击「激活账号」，输入用户名、激活码并设置主密码，即可完成初始化并保存恢复码。
+        </p>
+
+        <h3>步骤 3：配置 HTTPS 反向代理（Caddy 示例）</h3>
+        <div class="code-block">
+          <pre><code>skyvault.example.com {
+    reverse_proxy 127.0.0.1:8080
+}</code></pre>
+        </div>
+        <p>
+          配置好域名与 HTTPS 后，在 Windows 客户端登录弹窗里填写 <code>https://skyvault.example.com</code>、用户名和密码即可连接。
+        </p>
+      </section>
+
+      <section id="k8s-deploy" class="card">
+        <h2>5. Kubernetes Helm Chart 部署</h2>
+        <p>仓库内置了通用 Helm Chart（位于 <code>chart/cs2sync/</code>），默认启用非 root、只读根文件系统与健康检查探针：</p>
+        <div class="code-block">
+          <pre><code># 1. 先在目标命名空间创建数据库 Secret
+kubectl create secret generic skyvault-db \
+  --from-literal=DATABASE_URL='postgres://user:pass@postgres:5432/skyvault?sslmode=require'
+
+# 2. （可选）创建 S3 / R2 托管存储 Secret
+kubectl create secret generic skyvault-storage \
+  --from-literal=STORAGE_ENDPOINT='https://&lt;account&gt;.r2.cloudflarestorage.com' \
+  --from-literal=STORAGE_BUCKET='skyvault' \
+  --from-literal=STORAGE_REGION='auto' \
+  --from-literal=STORAGE_ACCESS_KEY='...' \
+  --from-literal=STORAGE_SECRET_KEY='...'
+
+# 3. 安装 Chart
+helm upgrade --install skyvault ./chart/cs2sync \
+  --set env.PUBLIC_URL=https://skyvault.example.com \
+  --set extraEnvFromSecrets[0].name=skyvault-storage</code></pre>
+        </div>
+        <p>创建管理员账号：</p>
+        <div class="code-block">
+          <pre><code>kubectl exec deploy/skyvault -- /cs2sync-server create-user admin --admin</code></pre>
+        </div>
+      </section>
+
+      <section id="env-vars" class="card">
+        <h2>6. 服务端环境变量详解</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>环境变量</th><th>必填</th><th>说明</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>DATABASE_URL</code></td><td>✅</td><td>PostgreSQL 连接串（如 <code>postgres://user:pass@host:5432/db?sslmode=disable</code>）</td></tr>
+              <tr><td><code>LISTEN</code></td><td>❌</td><td>监听地址，默认 <code>:8080</code></td></tr>
+              <tr><td><code>TRUST_CF_HEADERS</code></td><td>❌</td><td>是否信任 <code>CF-Connecting-IP</code> 用于限流，默认 <code>true</code>（直连或非 Cloudflare 建议设 <code>false</code>）</td></tr>
+              <tr><td><code>STORAGE_ENDPOINT</code> / <code>STORAGE_BUCKET</code> / <code>STORAGE_ACCESS_KEY</code> / <code>STORAGE_SECRET_KEY</code></td><td>❌</td><td>启用托管 S3 / Cloudflare R2 / MinIO 对象存储（全部提供时生效）</td></tr>
+              <tr><td><code>STORAGE_REGION</code> / <code>DEFAULT_QUOTA_GB</code></td><td>❌</td><td>对象存储区域（默认 <code>auto</code>）与单用户默认配额（默认 <code>10</code> GB）</td></tr>
+              <tr><td><code>GITHUB_REPO</code> / <code>GITHUB_TOKEN</code> / <code>RELEASE_SYNC_INTERVAL</code></td><td>❌</td><td>从指定 GitHub 仓库 Releases 自动拉取新版客户端供自动更新（如 <code>ioucode/skyvault</code>，需启用托管存储）</td></tr>
+              <tr><td><code>PUBLIC_URL</code> / <code>OIDC_ISSUER</code> / <code>OIDC_CLIENT_ID</code> / <code>OIDC_CLIENT_SECRET</code> / <code>OIDC_USERS</code> / <code>OIDC_ESCROW_KEY</code></td><td>❌</td><td>启用 OIDC 统一认证（如 Authentik / Keycloak）；<code>OIDC_USERS</code> 格式为 <code>email=username</code>，<code>OIDC_ESCROW_KEY</code> 为 32 字节 base64</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="security" class="card">
+        <h2>7. 安全与端到端加密架构</h2>
+        <ul>
+          <li><strong>零知识配置与托管存储加密</strong>：客户端在本地使用 PBKDF2-HMAC-SHA256 派生 <code>authKey</code> 与 <code>wrapKey</code>，服务端仅保存 <code>authKey</code> 的 Argon2id 哈希，永远接触不到明文密码与数据密钥。</li>
+          <li><strong>本地凭据保护</strong>：WebDAV 密码、S3 Secret Key、登录 Token 与 DataKey 均通过 Windows DPAPI（当前用户作用域）加密后落盘。</li>
+          <li><strong>防误操作与防坏档</strong>：游戏进程运行期间禁止同步；写云端前先写 <code>blobs/</code> 再发布不可变清单；下载后强制校验 SHA-256。</li>
+          <li><strong>开源合规</strong>：项目基于 <strong>Apache-2.0</strong> 协议开源，全部加密向量在 <code>spec/crypto-vectors.json</code> 中跨语言（C# / JS / Python）自动回归测试。</li>
+        </ul>
+      </section>
+
+      <section id="faq" class="card">
+        <h2>8. 常见问题 FAQ</h2>
+        <h3>Q1：只用同步盘 / WebDAV / S3，需要部署服务端吗？</h3>
+        <p>不需要。客户端默认以本地模式启动，直接配置同步盘目录、WebDAV 或 S3 即可完整使用全部同步、历史版本、本地快照与 Steam 联动功能。</p>
+
+        <h3>Q2：首次运行 Windows 提示 SmartScreen 拦截怎么办？</h3>
+        <p>开源社区发布的单文件 exe 未购买商业代码签名证书，Windows Defender SmartScreen 可能会提示「未知发布者」。可核对 Release 中的 <code>.sha256</code> 后点击「更多信息 → 仍要运行」，或自行通过 GitHub Actions Fork 构建。</p>
+
+        <h3>Q3：为什么另一台电脑同步后进游戏，Paradox Mods 还是被清掉了？</h3>
+        <p>请确认两台电脑在游戏内登录了<strong>同一个 Paradox 账号</strong>并处于同一个 Playset，因为 Paradox Mods 的订阅关系由 Paradox 账号维护，SkyVault 负责把已下载的缓存和本地配置同步过去避免重复慢速下载。</p>
+
+        <h3>Q4：服务端支持 ARM64（如树莓派 / Oracle ARM / Apple Silicon）吗？</h3>
+        <p>支持。<code>ghcr.io/ioucode/skyvault-server</code> 由 GitHub Actions 原生交叉编译发布 <code>linux/amd64</code> 与 <code>linux/arm64</code> 双架构镜像。</p>
+      </section>
+    </main>
+  </div>
+
+  <footer class="footer">
+    SkyVault · Apache-2.0 Open Source Project ·
+    <a href="https://github.com/ioucode/skyvault" target="_blank" rel="noopener">GitHub Repository</a> ·
+    <a href="https://github.com/ioucode/skyvault/releases" target="_blank" rel="noopener">Releases</a>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

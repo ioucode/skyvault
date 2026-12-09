@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-skyvault}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请在 .env 中设置 POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-skyvault}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-skyvault} -d ${POSTGRES_DB:-skyvault}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  skyvault:
+    image: ghcr.io/ioucode/skyvault-server:latest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${SKYVAULT_PORT:-8080}:8080"
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-skyvault}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-skyvault}?sslmode=disable
+      LISTEN: ":8080"
+      TRUST_CF_HEADERS: ${TRUST_CF_HEADERS:-false}
+      # 可选：S3 / Cloudflare R2 / MinIO 托管存储
+      STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:-}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-}
+      STORAGE_REGION: ${STORAGE_REGION:-auto}
+      STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:-}
+      STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:-}
+      DEFAULT_QUOTA_GB: ${DEFAULT_QUOTA_GB:-10}
+      # 可选：从 GitHub Releases 自动同步客户端更新（需同时启用托管存储）
+      GITHUB_REPO: ${GITHUB_REPO:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      RELEASE_SYNC_INTERVAL: ${RELEASE_SYNC_INTERVAL:-10m}
+      # 可选：OIDC 统一认证
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_USERS: ${OIDC_USERS:-}
+      OIDC_ESCROW_KEY: ${OIDC_ESCROW_KEY:-}
+
+volumes:
+  pgdata:
