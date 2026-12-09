@@ -11,7 +11,7 @@
 [![Docker](https://img.shields.io/badge/GHCR-amd64%20%7C%20arm64-2496ED?style=flat-square)](https://github.com/ioucode/skyvault/pkgs/container/skyvault-server)
 [![License](https://img.shields.io/badge/license-Apache--2.0-059669?style=flat-square)](LICENSE)
 
-[项目官网与完整手册](https://ioucode.github.io/skyvault/) · [下载客户端 (.exe)](https://github.com/ioucode/skyvault/releases/latest) · [更新日志](CHANGELOG.md) · [Docker 部署](#docker-compose-一键部署) · [Kubernetes Helm 部署](#kubernetes-helm-部署)
+[项目官网与完整手册](https://ioucode.github.io/skyvault/) · [下载客户端 (.exe)](https://github.com/ioucode/skyvault/releases/latest) · [更新日志](CHANGELOG.md) · [一键部署](#一键启动推荐) · [Kubernetes Helm 部署](#kubernetes-helm-部署)
 
 </div>
 
@@ -80,7 +80,17 @@
 docker pull ghcr.io/ioucode/skyvault-server:latest
 ```
 
-### Docker Compose 一键部署
+### 一键启动（推荐）
+
+一行命令自动生成随机数据库密码、拉取多架构镜像启动服务，并自动创建首个管理员账号打印激活码：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ioucode/skyvault/main/deploy/quickstart.sh | bash
+```
+
+> 可通过环境变量自定义端口或管理员名，例如：`SKYVAULT_PORT=9090 ADMIN_USER=myadmin curl -fsSL https://raw.githubusercontent.com/ioucode/skyvault/main/deploy/quickstart.sh | bash`
+
+### 手动 Docker Compose 部署
 
 ```bash
 mkdir -p skyvault-server && cd skyvault-server

@@ -218,7 +218,17 @@
           <pre><code>docker pull ghcr.io/ioucode/skyvault-server:latest</code></pre>
         </div>
 
-        <h3>步骤 1：准备配置并一键启动</h3>
+        <h3>方式 A：一行命令一键启动（推荐）</h3>
+        <p>自动生成强随机数据库密码、下载 Compose 配置、拉取多架构镜像启动服务，并自动创建首个管理员账号输出一次性激活码：</p>
+        <div class="code-block">
+          <pre><code>curl -fsSL https://raw.githubusercontent.com/ioucode/skyvault/main/deploy/quickstart.sh | bash</code></pre>
+        </div>
+        <p>如需自定义监听端口或管理员用户名，可在前面传入环境变量：</p>
+        <div class="code-block">
+          <pre><code>SKYVAULT_PORT=9090 ADMIN_USER=myadmin curl -fsSL https://raw.githubusercontent.com/ioucode/skyvault/main/deploy/quickstart.sh | bash</code></pre>
+        </div>
+
+        <h3>方式 B：手动 Docker Compose 部署</h3>
         <div class="code-block">
           <pre><code>mkdir -p skyvault-server && cd skyvault-server
 curl -fsSLO https://raw.githubusercontent.com/ioucode/skyvault/main/deploy/docker-compose.yml
@@ -231,7 +241,7 @@ vi .env
 docker compose up -d</code></pre>
         </div>
 
-        <h3>步骤 2：创建首个管理员账号</h3>
+        <h3>初始化管理员账号（手动部署时执行）</h3>
         <div class="code-block">
           <pre><code>docker compose exec skyvault /cs2sync-server create-user admin --admin</code></pre>
         </div>
@@ -240,7 +250,7 @@ docker compose up -d</code></pre>
           打开浏览器访问你的服务端地址 → 点击「激活账号」，输入用户名、激活码并设置主密码，即可完成初始化并保存恢复码。
         </p>
 
-        <h3>步骤 3：配置 HTTPS 反向代理（Caddy 示例）</h3>
+        <h3>配置 HTTPS 反向代理（Caddy 示例）</h3>
         <div class="code-block">
           <pre><code>skyvault.example.com {
     reverse_proxy 127.0.0.1:8080
