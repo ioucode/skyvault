@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>CS2Sync.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="AWSSDK.S3" Version="4.0.103.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CS2Sync.Core.Tests" />
+  </ItemGroup>
+</Project>

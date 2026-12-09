@@ -1,0 +1,42 @@
+image:
+  repository: ghcr.io/ioucode/skyvault-server
+  tag: latest
+  # 可选：生产环境建议钉死 sha256 digest（例如 sha256:...），设置后优先于 tag
+  digest: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+# 登录限流在进程内，建议单副本部署
+replicas: 1
+
+# 必填：包含 DATABASE_URL 的 Secret 名称
+databaseSecretName: skyvault-db
+
+# 可选：通过 envFrom 注入的其他 Secret（如 S3/R2 托管存储、OIDC、GitHub Token 等）
+extraEnvFromSecrets: []
+# - name: skyvault-storage
+# - name: skyvault-oidc
+# - name: skyvault-github
+#   optional: true
+
+# 可选：额外的明文环境变量（如 PUBLIC_URL、TRUST_CF_HEADERS、GITHUB_REPO、OIDC_ISSUER、OIDC_USERS 等）
+env: {}
+# PUBLIC_URL: https://skyvault.example.com
+# TRUST_CF_HEADERS: "false"
+# GITHUB_REPO: owner/skyvault
+
+# 可选：挂载自定义 PostgreSQL CA 证书的 ConfigMap 名称（挂载到 /etc/pg-ca）
+pgCaConfigMap: ""
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 48Mi
+  limits:
+    cpu: 500m
+    memory: 192Mi
+
+service:
+  type: ClusterIP
+  port: 80

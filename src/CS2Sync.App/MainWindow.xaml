@@ -1,0 +1,1162 @@
+<ui:FluentWindow x:Class="CS2Sync.App.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:app="clr-namespace:CS2Sync.App"
+                 Title="{app:T '天际存档箱'}" Width="1120" Height="780" MinWidth="960" MinHeight="640"
+                 Icon="pack://application:,,,/Assets/app.ico"
+                 ExtendsContentIntoTitleBar="True" WindowBackdropType="None" WindowCornerPreference="Round"
+                 WindowStartupLocation="CenterScreen" FontFamily="{StaticResource UiFont}" FontSize="13"
+                 Foreground="{DynamicResource Ink}" UseLayoutRounding="True"
+                 Loaded="Window_Loaded" Closing="Window_Closing">
+    <Grid x:Name="RootGrid">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="232" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ═════════ 磨砂侧栏 ═════════ -->
+        <Border x:Name="Sidebar" Grid.Column="0" Background="{DynamicResource SidebarSolid}"
+                BorderBrush="{DynamicResource SidebarLine}" BorderThickness="0,0,0.5,0">
+            <DockPanel>
+                <!-- 交通灯 + 拖动区 -->
+                <Grid DockPanel.Dock="Top" Height="52" Background="Transparent" MouseLeftButtonDown="DragArea_MouseLeftButtonDown">
+                    <StackPanel Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                Background="Transparent">
+                        <Button Style="{StaticResource TrafficLight}" Background="#FF5F57" Click="BtnClose_Click" ToolTip="{app:T '关闭窗口'}">
+                            <Path Data="M0,0 L5,5 M5,0 L0,5" Stroke="#7A0C06" StrokeThickness="1.2" />
+                        </Button>
+                        <Button Style="{StaticResource TrafficLight}" Background="#FEBC2E" Click="BtnMinimize_Click" ToolTip="{app:T '最小化'}">
+                            <Path Data="M0,0 L6,0" Stroke="#8A5A00" StrokeThickness="1.4" />
+                        </Button>
+                        <Button Style="{StaticResource TrafficLight}" Background="#28C840" Click="BtnZoom_Click" ToolTip="{app:T '缩放'}">
+                            <Path Data="M0,6 L0,2.5 L3.5,6 Z M6,0 L6,3.5 L2.5,0 Z" Fill="#0B5A12" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <!-- 应用身份 -->
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="18,6,12,18">
+                    <Image Source="pack://application:,,,/Assets/app.png" Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{app:T '天际存档箱'}" FontSize="14" FontWeight="SemiBold" />
+                        <TextBlock x:Name="VersionText" Text="v0.1.0" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock DockPanel.Dock="Bottom" Text="{app:T '存档 · 地图 · Mod'}" Style="{StaticResource Caption}" Foreground="{DynamicResource Tertiary}"
+                           Margin="20,0,0,18" />
+                <Button DockPanel.Dock="Bottom" x:Name="UpdateHint" Style="{StaticResource MacButton}" Margin="12,0,12,12" Height="34"
+                        Visibility="Collapsed" Click="UpdateHint_Click" HorizontalAlignment="Stretch">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="ArrowCircleUp24" Filled="True" FontSize="15" Foreground="{DynamicResource Accent}" Margin="0,0,6,0" />
+                        <TextBlock x:Name="UpdateHintText" Text="{app:T '有新版本'}" />
+                    </StackPanel>
+                </Button>
+
+                <StackPanel>
+                    <RadioButton x:Name="NavHome" Style="{StaticResource SidebarItem}" IsChecked="True" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource Badge}" Background="{DynamicResource Blue}" Width="22" Height="22">
+                                <ui:SymbolIcon Symbol="Home24" Filled="True" FontSize="13" Foreground="White" />
+                            </Border>
+                            <TextBlock Text="{app:T '概览'}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavHistory" Style="{StaticResource SidebarItem}" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource Badge}" Background="{DynamicResource Orange}" Width="22" Height="22">
+                                <ui:SymbolIcon Symbol="History24" Filled="True" FontSize="13" Foreground="White" />
+                            </Border>
+                            <TextBlock Text="{app:T '历史版本'}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavBackups" Style="{StaticResource SidebarItem}" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource Badge}" Background="{DynamicResource Green}" Width="22" Height="22">
+                                <ui:SymbolIcon Symbol="Archive24" Filled="True" FontSize="13" Foreground="White" />
+                            </Border>
+                            <TextBlock Text="{app:T '本地备份'}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavNotes" Style="{StaticResource SidebarItem}" Checked="Nav_Checked" Visibility="Collapsed">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource Badge}" Background="#FFCC00" Width="22" Height="22">
+                                <ui:SymbolIcon Symbol="Key24" Filled="True" FontSize="13" Foreground="White" />
+                            </Border>
+                            <TextBlock Text="{app:T '秘钥箱'}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NavSettings" Style="{StaticResource SidebarItem}" Checked="Nav_Checked">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource Badge}" Background="{DynamicResource Gray}" Width="22" Height="22">
+                                <ui:SymbolIcon Symbol="Settings24" Filled="True" FontSize="13" Foreground="White" />
+                            </Border>
+                            <TextBlock Text="{app:T '设置'}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ═════════ 内容区 ═════════ -->
+        <Grid Grid.Column="1" Background="{DynamicResource Content}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="52" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <!-- 顶部拖动条 + 右上角账号头像 -->
+            <Border Grid.Row="0" Background="Transparent" MouseLeftButtonDown="DragArea_MouseLeftButtonDown" />
+            <Button Grid.Row="0" x:Name="AvatarButton" Style="{StaticResource AvatarButton}" Width="32" Height="32"
+                    HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,4,24,0" Click="AvatarButton_Click">
+                <Grid>
+                    <Ellipse x:Name="TopAvatar" Fill="{DynamicResource Gray}" />
+                    <ui:SymbolIcon x:Name="TopAvatarIcon" Symbol="Person24" Filled="True" FontSize="17" Foreground="White"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TopAvatarText" Foreground="White" FontSize="14" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+                </Grid>
+            </Button>
+            <Popup x:Name="AccountPopup" PlacementTarget="{Binding ElementName=AvatarButton}" Placement="Bottom"
+                   HorizontalOffset="-236" VerticalOffset="8" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+                <Grid Width="268" Margin="12,0,12,16">
+                    <Border Background="{DynamicResource DialogBg}" CornerRadius="12" Effect="{StaticResource DialogShadow}" />
+                    <Border Background="{DynamicResource DialogBg}" CornerRadius="12" BorderBrush="{DynamicResource CardEdge}" BorderThickness="0.5" Padding="6">
+                        <StackPanel>
+                            <DockPanel Margin="10,8,10,10">
+                                <Grid DockPanel.Dock="Left" Width="40" Height="40" Margin="0,0,10,0">
+                                    <Ellipse x:Name="PopupAvatar" Fill="{DynamicResource Gray}" />
+                                    <ui:SymbolIcon x:Name="PopupAvatarIcon" Symbol="Person24" Filled="True" FontSize="20" Foreground="White"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="PopupAvatarText" Foreground="White" FontSize="17" FontWeight="SemiBold"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+                                </Grid>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="PopupTitle" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock x:Name="PopupSub" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Height="1" Background="{DynamicResource Separator}" Margin="6,0,6,4" />
+                            <StackPanel x:Name="MenuLoggedIn">
+                                <Button Style="{StaticResource MenuRow}" Content="{app:T '立即拉取配置'}" Click="MenuPull_Click" />
+                                <Button Style="{StaticResource MenuRow}" Content="{app:T '修改密码…'}" Click="MenuPassword_Click" />
+                            </StackPanel>
+                            <Button Style="{StaticResource MenuRow}" Content="{app:T '打开网页后台'}" Click="MenuWeb_Click" />
+                            <StackPanel x:Name="MenuLogoutGroup">
+                                <Border Height="1" Background="{DynamicResource Separator}" Margin="6,4" />
+                                <Button Style="{StaticResource MenuRow}" Content="{app:T '退出登录'}" Click="MenuLogout_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Popup>
+
+            <!-- ───── 概览 ───── -->
+            <Grid Grid.Row="1" x:Name="PageHome" Margin="36,0,36,28">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0">
+                    <TextBlock Style="{StaticResource LargeTitle}" Text="{app:T '概览'}" />
+                    <TextBlock Style="{StaticResource Subtitle}" Text="{app:T '让存档、地图和 Mod 在多台电脑之间保持一致'}" />
+                </StackPanel>
+
+                <!-- 状态主卡 -->
+                <ContentControl Grid.Row="1" Style="{StaticResource CardPanel}" Margin="0,20,0,0" Padding="22,20">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid Width="56" Height="56" VerticalAlignment="Top">
+                            <Ellipse x:Name="StateHalo" Fill="{DynamicResource Gray}" Opacity="0.14" />
+                            <ui:SymbolIcon x:Name="StateIcon" Symbol="CloudSync24" Filled="True" FontSize="28" Foreground="{DynamicResource Gray}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                        <StackPanel Grid.Column="1" Margin="16,2,16,0">
+                            <TextBlock x:Name="StatState" Text="{app:T '检测中…'}" FontSize="20" FontWeight="Bold" />
+                            <TextBlock x:Name="StripTarget" Text="{app:T '位置：—'}" Style="{StaticResource RowDesc}" TextTrimming="CharacterEllipsis"
+                                       TextWrapping="NoWrap" Margin="0,4,0,0" />
+                            <WrapPanel Margin="0,12,0,0">
+                                <Border Style="{StaticResource Pill}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse x:Name="DotGame" Width="7" Height="7" Fill="{DynamicResource Gray}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="StripGame" Text="{app:T '游戏：检测中'}" FontSize="12" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Pill}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse x:Name="DotAuto" Width="7" Height="7" Fill="{DynamicResource Green}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="StripAuto" Text="{app:T '自动同步：开启'}" FontSize="12" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Pill}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse x:Name="DotTarget" Width="7" Height="7" Fill="{DynamicResource Blue}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="StripPending" Text="{app:T '待处理：—'}" FontSize="12" />
+                                    </StackPanel>
+                                </Border>
+                                <Border x:Name="RetryPill" Style="{StaticResource Pill}" Background="{DynamicResource WarnSoft}" Visibility="Collapsed">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="ArrowRepeatAll24" FontSize="12" Foreground="{DynamicResource Orange}" Margin="0,0,5,0" />
+                                        <TextBlock x:Name="RetryText" Text="{app:T '稍后重试'}" FontSize="12" Foreground="{DynamicResource WarnInk}" />
+                                    </StackPanel>
+                                </Border>
+                            </WrapPanel>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                            <Button x:Name="BtnSync" Style="{StaticResource MacLargePrimary}" MinWidth="176" Click="BtnSync_Click"
+                                    ToolTip="{app:T '只同步单边的变化；两边都改过的文件会让你选择怎么处理'}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="ArrowSync24" FontSize="16" Margin="0,0,8,0" Foreground="White" />
+                                    <TextBlock Text="{app:T '立即同步'}" />
+                                </StackPanel>
+                            </Button>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button x:Name="BtnLaunch" Style="{StaticResource MacButton}" Margin="0,0,8,0" Click="BtnLaunch_Click"
+                                        ToolTip="{app:T '先同步，再通过 Steam 启动天际线2，退出游戏后自动同步回去'}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="Play24" Filled="True" FontSize="13" Margin="0,0,6,0" Foreground="{DynamicResource Green}" />
+                                        <TextBlock Text="{app:T '启动游戏'}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="BtnPreview" Style="{StaticResource MacButton}" Click="BtnPreview_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="DocumentSearch24" FontSize="13" Margin="0,0,6,0" />
+                                        <TextBlock Text="{app:T '检查差异'}" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </ContentControl>
+
+                <!-- 四张小卡 -->
+                <UniformGrid Grid.Row="2" Rows="1" Margin="0,16,0,0">
+                    <ContentControl Style="{StaticResource CardPanel}" Margin="0,0,12,0" Padding="18,14">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Green}" Width="32" Height="32" CornerRadius="8"
+                                    VerticalAlignment="Top">
+                                <ui:SymbolIcon Symbol="CheckmarkCircle24" Filled="True" FontSize="17" Foreground="White" />
+                            </Border>
+                            <StackPanel Margin="12,0,0,0">
+                                <TextBlock Text="{app:T '上次同步'}" Style="{StaticResource Caption}" />
+                                <TextBlock x:Name="StatLastSync" Text="—" FontSize="17" FontWeight="SemiBold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="StatLastSyncSub" Style="{StaticResource Caption}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DockPanel>
+                    </ContentControl>
+                    <ContentControl Style="{StaticResource CardPanel}" Margin="0,0,12,0" Padding="18,14">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Blue}" Width="32" Height="32" CornerRadius="8"
+                                    VerticalAlignment="Top">
+                                <ui:SymbolIcon Symbol="Cloud24" Filled="True" FontSize="17" Foreground="White" />
+                            </Border>
+                            <StackPanel Margin="12,0,0,0">
+                                <TextBlock Text="{app:T '云端最新'}" Style="{StaticResource Caption}" />
+                                <TextBlock x:Name="StatRemote" Text="—" FontSize="17" FontWeight="SemiBold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="StatRemoteSub" Style="{StaticResource Caption}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DockPanel>
+                    </ContentControl>
+                    <ContentControl Style="{StaticResource CardPanel}" Margin="0,0,12,0" Padding="18,14">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Purple}" Width="32" Height="32" CornerRadius="8"
+                                    VerticalAlignment="Top">
+                                <ui:SymbolIcon Symbol="Stack24" Filled="True" FontSize="17" Foreground="White" />
+                            </Border>
+                            <StackPanel Margin="12,0,0,0">
+                                <TextBlock Text="{app:T '云端版本'}" Style="{StaticResource Caption}" />
+                                <TextBlock x:Name="StatVersions" Text="—" FontSize="17" FontWeight="SemiBold" Margin="0,3,0,0" />
+                                <TextBlock x:Name="StatVersionsSub" Style="{StaticResource Caption}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DockPanel>
+                    </ContentControl>
+                    <ContentControl x:Name="StatPlayCard" Style="{StaticResource CardPanel}" Padding="18,14">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Orange}" Width="32" Height="32" CornerRadius="8"
+                                    VerticalAlignment="Top">
+                                <ui:SymbolIcon Symbol="Games24" Filled="True" FontSize="17" Foreground="White" />
+                            </Border>
+                            <StackPanel Margin="12,0,0,0">
+                                <TextBlock Text="{app:T '游玩时长'}" Style="{StaticResource Caption}" />
+                                <TextBlock x:Name="StatPlay" Text="—" FontSize="17" FontWeight="SemiBold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="StatPlaySub" Style="{StaticResource Caption}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DockPanel>
+                    </ContentControl>
+                </UniformGrid>
+
+                <!-- 活动 -->
+                <ContentControl Grid.Row="3" Style="{StaticResource CardPanel}" Margin="0,16,0,0" Padding="20,14,20,16">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button x:Name="BtnUpload" Style="{StaticResource LinkButton}" Click="BtnUpload_Click" ToolTip="{app:T '忽略云端的改动，用本机覆盖云端'}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="ArrowUpload24" FontSize="13" Margin="0,0,4,0" Foreground="{DynamicResource Accent}" />
+                                        <TextBlock Text="{app:T '以本机为准'}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="BtnDownload" Style="{StaticResource LinkButton}" Click="BtnDownload_Click"
+                                        ToolTip="{app:T '忽略本机的改动，用云端覆盖本机（被替换的文件会先备份）'}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="13" Margin="0,0,4,0" Foreground="{DynamicResource Accent}" />
+                                        <TextBlock Text="{app:T '以云端为准'}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="BtnCancel" Style="{StaticResource LinkButton}" Foreground="{DynamicResource Red}" IsEnabled="False"
+                                        Click="BtnCancel_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="DismissCircle24" FontSize="13" Margin="0,0,4,0" Foreground="{DynamicResource Red}" />
+                                        <TextBlock Text="{app:T '取消'}" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                            <TextBlock Text="{app:T '活动'}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Margin="0,10,0,0">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" x:Name="ProgressPct" Style="{StaticResource Caption}" />
+                                <TextBlock x:Name="ProgressText" Text="{app:T '空闲'}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                            <ProgressBar x:Name="Bar" Style="{StaticResource MacProgress}" Margin="0,8,0,0" />
+                        </StackPanel>
+                        <Border Background="{DynamicResource Fill}" CornerRadius="10" Margin="0,12,0,0" Padding="12,8">
+                            <TextBox x:Name="LogBox" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
+                                     FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource LogInk}">
+                                <TextBox.Template>
+                                    <ControlTemplate TargetType="TextBox">
+                                        <ScrollViewer x:Name="PART_ContentHost" />
+                                    </ControlTemplate>
+                                </TextBox.Template>
+                            </TextBox>
+                        </Border>
+                    </DockPanel>
+                </ContentControl>
+            </Grid>
+
+            <!-- ───── 历史版本 ───── -->
+            <Grid Grid.Row="1" x:Name="PageHistory" Margin="36,0,36,28" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+                        <Border x:Name="HistoryJobSwitch" Style="{StaticResource SegmentTrack}" Margin="0,0,12,0" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="RbHistSaves" Style="{StaticResource Segment}" GroupName="HistJob" Content="{app:T '存档'}" IsChecked="True"
+                                             Checked="HistoryJob_Checked" />
+                                <RadioButton x:Name="RbHistMods" Style="{StaticResource Segment}" GroupName="HistJob" Content="{app:T 'Mod'}" Checked="HistoryJob_Checked" />
+                            </StackPanel>
+                        </Border>
+                        <Button x:Name="BtnOpenBackups" Style="{StaticResource MacButton}" Margin="0,0,8,0" Click="BtnOpenBackups_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="FolderOpen24" FontSize="13" Margin="0,0,6,0" />
+                                <TextBlock Text="{app:T '本地备份'}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="BtnVerify" Style="{StaticResource MacButton}" Margin="0,0,8,0" Click="BtnVerify_Click"
+                                ToolTip="{app:T '检查每个版本引用的文件是否都已在云端（同步盘模式下可确认网盘是否传完）'}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="ShieldCheckmark24" FontSize="13" Margin="0,0,6,0" />
+                                <TextBlock Text="{app:T '完整性检查'}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="BtnGc" Style="{StaticResource MacButton}" Margin="0,0,8,0" Click="BtnGc_Click"
+                                ToolTip="{app:T '只保留设置中指定数量的最新版本，并删除不再被引用的文件'}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Delete24" FontSize="13" Margin="0,0,6,0" />
+                                <TextBlock Text="{app:T '清理旧版本'}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="BtnHistoryRefresh" Style="{StaticResource MacPrimary}" Click="BtnHistoryRefresh_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="ArrowClockwise24" FontSize="13" Margin="0,0,6,0" Foreground="White" />
+                                <TextBlock Text="{app:T '刷新'}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource LargeTitle}" Text="{app:T '历史版本'}" />
+                        <TextBlock Style="{StaticResource Subtitle}" Text="{app:T '每次同步都会在云端留下一个版本，可随时恢复'}" />
+                    </StackPanel>
+                </DockPanel>
+
+                <ContentControl Grid.Row="1" Style="{StaticResource Group}" Margin="0,20,0,0">
+                    <Grid>
+                        <ListBox x:Name="HistoryList" BorderThickness="0" Background="Transparent" Margin="0,4"
+                                 ItemContainerStyle="{StaticResource PlainItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <Border Style="{StaticResource GroupRow}" Padding="16,12">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border Style="{StaticResource Badge}" Width="32" Height="32" CornerRadius="8" Background="{Binding BadgeBrush}">
+                                                    <ui:SymbolIcon Symbol="{Binding BadgeSymbol}" Filled="True" FontSize="16" Foreground="White" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding Time}" FontSize="13.5" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding Device}" FontSize="13.5" Foreground="{DynamicResource Sub}" Margin="8,0,0,0" />
+                                                        <Border Background="{DynamicResource AccentSoft}" CornerRadius="5" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Kind}" FontSize="11" Foreground="{DynamicResource Accent}" />
+                                                        </Border>
+                                                        <Border Background="{DynamicResource GoodSoft}" CornerRadius="5" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center"
+                                                                Visibility="{Binding CurrentVisibility}">
+                                                            <TextBlock Text="{app:T '本机当前'}" FontSize="11" Foreground="{DynamicResource GoodInk}" />
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" Text="{Binding Id}" Style="{StaticResource Caption}" Foreground="{DynamicResource Tertiary}"
+                                                           FontFamily="{StaticResource MonoFont}" FontSize="11" VerticalAlignment="Center" Margin="12,0,16,0" />
+                                                <Button Grid.Column="3" Style="{StaticResource MacButton}" Height="28" Tag="{Binding Id}" Click="BtnRestoreRow_Click"
+                                                        ToolTip="{app:T '把本机恢复成这个版本，并作为新版本推到云端'}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <ui:SymbolIcon Symbol="ArrowUndo24" FontSize="12" Margin="0,0,5,0" />
+                                                        <TextBlock Text="{app:T '恢复'}" FontSize="12.5" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                        <Border Style="{StaticResource RowSeparator}" Margin="60,0,0,0" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <StackPanel x:Name="HistoryEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,40">
+                            <ui:SymbolIcon Symbol="History24" FontSize="44" Foreground="{DynamicResource Tertiary}" HorizontalAlignment="Center" />
+                            <TextBlock Text="{app:T '点「刷新」读取云端历史版本'}" Style="{StaticResource Caption}" Margin="0,12,0,0" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                </ContentControl>
+                <TextBlock Grid.Row="2" x:Name="HistoryFooter" Style="{StaticResource GroupFooter}" />
+            </Grid>
+
+            <!-- ───── 本地备份 ───── -->
+            <Grid Grid.Row="1" x:Name="PageBackups" Margin="36,0,36,28" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+                        <Button x:Name="BtnImport" Style="{StaticResource MacButton}" Margin="0,0,8,0" Click="BtnImport_Click"
+                                ToolTip="{app:T '把别处的 .cok 存档（连同 .cok.cid）放进本机存档目录，下次同步会带到云端'}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="ArrowImport24" FontSize="13" Margin="0,0,6,0" />
+                                <TextBlock Text="{app:T '导入存档…'}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource MacButton}" Margin="0,0,8,0" Click="BtnOpenBackups_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="FolderOpen24" FontSize="13" Margin="0,0,6,0" />
+                                <TextBlock Text="{app:T '打开目录'}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="BtnBackupsRefresh" Style="{StaticResource MacPrimary}" Click="BtnBackupsRefresh_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="ArrowClockwise24" FontSize="13" Margin="0,0,6,0" Foreground="White" />
+                                <TextBlock Text="{app:T '刷新'}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource LargeTitle}" Text="{app:T '本地备份'}" />
+                        <TextBlock Style="{StaticResource Subtitle}" Text="{app:T '同步前自动备份的旧文件，以及游戏过程中的存档快照，都只保存在本机'}" />
+                    </StackPanel>
+                </DockPanel>
+                <ContentControl Grid.Row="1" Style="{StaticResource Group}" Margin="0,20,0,0">
+                    <Grid>
+                        <ListBox x:Name="BackupList" BorderThickness="0" Background="Transparent" Margin="0,4"
+                                 ItemContainerStyle="{StaticResource PlainItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <Border Style="{StaticResource GroupRow}" Padding="16,12">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border Style="{StaticResource Badge}" Width="32" Height="32" CornerRadius="8" Background="{Binding BadgeBrush}">
+                                                    <ui:SymbolIcon Symbol="{Binding BadgeSymbol}" Filled="True" FontSize="16" Foreground="White" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding Time}" FontSize="13.5" FontWeight="SemiBold" />
+                                                        <Border Background="{DynamicResource Fill}" CornerRadius="5" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Kind}" FontSize="11" Foreground="{DynamicResource Sub}" />
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button Style="{StaticResource MacButton}" Height="28" Margin="0,0,6,0" Tag="{Binding Dir}"
+                                                            Click="BtnBackupRestore_Click" ToolTip="{app:T '把这些文件放回游戏目录（当前版本会先备份）'}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <ui:SymbolIcon Symbol="ArrowUndo24" FontSize="12" Margin="0,0,5,0" />
+                                                            <TextBlock Text="{app:T '恢复'}" FontSize="12.5" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Button Style="{StaticResource MacButton}" Height="28" Width="30" Padding="0" Margin="0,0,6,0" Tag="{Binding Dir}"
+                                                            Click="BtnBackupOpen_Click" ToolTip="{app:T '在资源管理器中查看'}">
+                                                        <ui:SymbolIcon Symbol="Open24" FontSize="13" />
+                                                    </Button>
+                                                    <Button Style="{StaticResource MacButton}" Height="28" Width="30" Padding="0" Tag="{Binding Dir}"
+                                                            Click="BtnBackupDelete_Click" ToolTip="{app:T '删除这份备份'}">
+                                                        <ui:SymbolIcon Symbol="Delete24" FontSize="13" Foreground="{DynamicResource Red}" />
+                                                    </Button>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                        <Border Style="{StaticResource RowSeparator}" Margin="60,0,0,0" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <StackPanel x:Name="BackupEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,40">
+                            <ui:SymbolIcon Symbol="Archive24" FontSize="44" Foreground="{DynamicResource Tertiary}" HorizontalAlignment="Center" />
+                            <TextBlock Text="{app:T '还没有本地备份'}" Style="{StaticResource Caption}" Margin="0,12,0,0" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                </ContentControl>
+                <TextBlock Grid.Row="2" x:Name="BackupFooter" Style="{StaticResource GroupFooter}" />
+            </Grid>
+
+            <!-- ───── 秘钥箱 ───── -->
+            <Grid Grid.Row="1" x:Name="PageNotes" Margin="36,0,36,28" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+                        <Button Style="{StaticResource MacButton}" Margin="0,0,8,0" Click="BtnNotesRefresh_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="ArrowClockwise24" FontSize="13" Margin="0,0,6,0" />
+                                <TextBlock Text="{app:T '刷新'}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource MacPrimary}" Click="BtnNoteNew_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Add24" FontSize="13" Margin="0,0,6,0" Foreground="White" />
+                                <TextBlock Text="{app:T '新建'}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource LargeTitle}" Text="{app:T '秘钥箱'}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <ui:SymbolIcon Symbol="LockClosed24" Filled="True" FontSize="12" Foreground="{DynamicResource Green}" Margin="0,0,5,0" />
+                            <TextBlock Style="{StaticResource Caption}" Text="{app:T '端到端加密：内容在本机加密后才上传，服务器看不到'}" />
+                        </StackPanel>
+                    </StackPanel>
+                </DockPanel>
+                <ContentControl Grid.Row="1" Style="{StaticResource Group}" Margin="0,20,0,0">
+                    <Grid>
+                        <ListBox x:Name="NotesList" BorderThickness="0" Background="Transparent" Margin="0,4"
+                                 ItemContainerStyle="{StaticResource PlainItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <Border Style="{StaticResource GroupRow}" Padding="16,10">
+                                            <DockPanel>
+                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button Style="{StaticResource MacButton}" Height="28" Width="32" Padding="0" Margin="0,0,6,0" Tag="{Binding Id}"
+                                                            Click="BtnNoteReveal_Click" ToolTip="{Binding RevealTip}">
+                                                        <ui:SymbolIcon Symbol="{Binding RevealIcon}" FontSize="13" />
+                                                    </Button>
+                                                    <Button Style="{StaticResource MacButton}" Height="28" Margin="0,0,6,0" Tag="{Binding Id}" Click="BtnNoteRowCopy_Click">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <ui:SymbolIcon Symbol="Copy24" FontSize="12" Margin="0,0,5,0" />
+                                                            <TextBlock Text="{app:T '复制'}" FontSize="12.5" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Button Style="{StaticResource MacButton}" Height="28" Width="32" Padding="0" Margin="0,0,6,0" Tag="{Binding Id}"
+                                                            Click="BtnNoteEdit_Click" ToolTip="{app:T '编辑'}">
+                                                        <ui:SymbolIcon Symbol="Edit24" FontSize="13" />
+                                                    </Button>
+                                                    <Button Style="{StaticResource MacButton}" Height="28" Width="32" Padding="0" Tag="{Binding Id}"
+                                                            Click="BtnNoteDelete_Click" ToolTip="{app:T '删除'}">
+                                                        <ui:SymbolIcon Symbol="Delete24" FontSize="13" Foreground="{DynamicResource Red}" />
+                                                    </Button>
+                                                </StackPanel>
+                                                <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Width="32" Height="32" CornerRadius="8"
+                                                        Background="{DynamicResource Orange}" Margin="0,0,12,0">
+                                                    <ui:SymbolIcon Symbol="Key24" Filled="True" FontSize="16" Foreground="White" />
+                                                </Border>
+                                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                                    <TextBlock Text="{Binding Display}" FontFamily="{Binding DisplayFont}" FontSize="13.5" TextWrapping="Wrap"
+                                                               MaxHeight="120" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Meta}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource RowSeparator}" Margin="60,0,0,0" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <StackPanel x:Name="NotesEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,40">
+                            <ui:SymbolIcon Symbol="Key24" FontSize="44" Foreground="{DynamicResource Tertiary}" HorizontalAlignment="Center" />
+                            <TextBlock Text="{app:T '还没有保存任何内容，点「新建」添加'}" Style="{StaticResource Caption}" Margin="0,12,0,0" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                </ContentControl>
+            </Grid>
+
+            <!-- ───── 设置 ───── -->
+            <ScrollViewer Grid.Row="1" x:Name="PageSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="36,0,36,28" MaxWidth="820" HorizontalAlignment="Stretch">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+                            <Button x:Name="BtnTest" Style="{StaticResource MacButton}" Margin="0,0,8,0" Click="BtnTest_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="PlugConnected24" FontSize="13" Margin="0,0,6,0" />
+                                    <TextBlock Text="{app:T '测试连接'}" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="BtnSave" Style="{StaticResource MacPrimary}" Click="BtnSave_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Save24" FontSize="13" Margin="0,0,6,0" Foreground="White" />
+                                    <TextBlock Text="{app:T '保存'}" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource LargeTitle}" Text="{app:T '设置'}" />
+                    </DockPanel>
+
+                    <!-- 云端账号 -->
+                    <TextBlock Style="{StaticResource GroupHeader}" Text="{app:T '云端账号'}" />
+                    <ContentControl Style="{StaticResource Group}">
+                        <StackPanel>
+                            <Border Style="{StaticResource GroupRow}">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource SegmentTrack}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="RbAcctCloud" Style="{StaticResource Segment}" GroupName="AcctMode" Content="{app:T '云账号'}"
+                                                         Checked="AccountMode_Checked" />
+                                            <RadioButton x:Name="RbAcctLocal" Style="{StaticResource Segment}" GroupName="AcctMode" Content="{app:T '本地账号'}"
+                                                         Checked="AccountMode_Checked" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Indigo}" Margin="0,0,12,0">
+                                        <ui:SymbolIcon Symbol="Person24" Filled="True" FontSize="14" Foreground="White" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource RowTitle}" Text="{app:T '账号'}" />
+                                        <TextBlock x:Name="AccountModeDesc" Style="{StaticResource RowDesc}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                    </ContentControl>
+
+                    <!-- 外观 -->
+                    <TextBlock Style="{StaticResource GroupHeader}" Text="{app:T '外观'}" />
+                    <ContentControl Style="{StaticResource Group}">
+                        <StackPanel>
+                            <Border Style="{StaticResource GroupRow}">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource SegmentTrack}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="RbThemeSystem" Style="{StaticResource Segment}" GroupName="Theme" Content="{app:T '跟随系统'}" Checked="Theme_Checked" />
+                                            <RadioButton x:Name="RbThemeLight" Style="{StaticResource Segment}" GroupName="Theme" Content="{app:T '浅色'}" Checked="Theme_Checked" />
+                                            <RadioButton x:Name="RbThemeDark" Style="{StaticResource Segment}" GroupName="Theme" Content="{app:T '深色'}" Checked="Theme_Checked" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Indigo}" Margin="0,0,12,0">
+                                        <ui:SymbolIcon Symbol="DarkTheme24" Filled="True" FontSize="14" Foreground="White" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource RowTitle}" Text="{app:T '外观'}" />
+                                        <TextBlock Style="{StaticResource RowDesc}" Text="{app:T '浅色 / 深色，或跟随 Windows 的设置'}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource RowSeparator}" Margin="52,0,0,0" />
+                            <Border Style="{StaticResource GroupRow}">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource SegmentTrack}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="RbLangZh" Style="{StaticResource Segment}" GroupName="Lang" Content="中文" Checked="Lang_Checked" />
+                                            <RadioButton x:Name="RbLangEn" Style="{StaticResource Segment}" GroupName="Lang" Content="English" Checked="Lang_Checked" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Blue}" Margin="0,0,12,0">
+                                        <ui:SymbolIcon Symbol="LocalLanguage24" Filled="True" FontSize="14" Foreground="White" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource RowTitle}" Text="{app:T '语言'}" />
+                                        <TextBlock Style="{StaticResource RowDesc}" Text="{app:T '切换后重启程序生效'}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                    </ContentControl>
+
+                    <!-- 同步位置 -->
+                    <TextBlock Style="{StaticResource GroupHeader}" Text="{app:T '同步位置'}" />
+                    <ContentControl Style="{StaticResource Group}">
+                        <StackPanel>
+                            <Border Style="{StaticResource GroupRow}">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource SegmentTrack}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="RbCloud" Style="{StaticResource Segment}" GroupName="Backend" Content="{app:T '云端账号'}"
+                                                         Checked="Backend_Checked" />
+                                            <RadioButton x:Name="RbFolder" Style="{StaticResource Segment}" GroupName="Backend" Content="{app:T '同步盘'}"
+                                                         Checked="Backend_Checked" />
+                                            <RadioButton x:Name="RbWebDav" Style="{StaticResource Segment}" GroupName="Backend" Content="WebDAV"
+                                                         Checked="Backend_Checked" />
+                                            <RadioButton x:Name="RbS3" Style="{StaticResource Segment}" GroupName="Backend" Content="S3"
+                                                         Checked="Backend_Checked" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Blue}" Margin="0,0,12,0">
+                                        <ui:SymbolIcon Symbol="Cloud24" Filled="True" FontSize="14" Foreground="White" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource RowTitle}" Text="{app:T '存档存储'}" />
+                                        <TextBlock Style="{StaticResource RowDesc}" Text="{app:T '存档、地图、Mod 设置存到哪里'}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource RowSeparator}" Margin="52,0,0,0" />
+                            <Border Style="{StaticResource GroupRow}">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource SegmentTrack}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="RbModSame" Style="{StaticResource Segment}" GroupName="ModStore" Content="{app:T '跟随存档'}"
+                                                         Checked="Backend_Checked" />
+                                            <RadioButton x:Name="RbModFolder" Style="{StaticResource Segment}" GroupName="ModStore" Content="{app:T '同步盘'}"
+                                                         Checked="Backend_Checked" />
+                                            <RadioButton x:Name="RbModWebDav" Style="{StaticResource Segment}" GroupName="ModStore" Content="WebDAV"
+                                                         Checked="Backend_Checked" />
+                                            <RadioButton x:Name="RbModS3" Style="{StaticResource Segment}" GroupName="ModStore" Content="S3" Checked="Backend_Checked" />
+                                            <RadioButton x:Name="RbModNone" Style="{StaticResource Segment}" GroupName="ModStore" Content="{app:T '仅订阅清单'}"
+                                                         Checked="Backend_Checked" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Purple}" Margin="0,0,12,0">
+                                        <ui:SymbolIcon Symbol="PuzzlePiece24" Filled="True" FontSize="14" Foreground="White" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource RowTitle}" Text="{app:T 'Mod 存储'}" />
+                                        <TextBlock x:Name="ModStorageDesc" Style="{StaticResource RowDesc}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource RowSeparator}" Margin="52,0,0,0" />
+
+                            <StackPanel x:Name="PanelCloud">
+                                <Border Style="{StaticResource GroupRow}">
+                                    <StackPanel Margin="36,0,0,0">
+                                        <TextBlock Style="{StaticResource RowTitle}" Text="{app:T '云端账号存储'}" />
+                                        <TextBlock Style="{StaticResource RowDesc}"
+                                                   Text="{app:T '登录即用，无需自备网盘。文件在本机加密后上传，服务器看不到内容。Paradox Mods 不上传文件，只同步订阅清单，新电脑登录同一个 Paradox 账号后由游戏自动下载。'}" />
+                                        <DockPanel Margin="0,10,0,2">
+                                            <Button DockPanel.Dock="Right" x:Name="BtnCloudLogin" Style="{StaticResource MacButton}" Margin="12,0,0,0"
+                                                    Content="{app:T '登录账号…'}" Click="MenuLogin_Click" />
+                                            <StackPanel VerticalAlignment="Center">
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" x:Name="CloudUsageText" Style="{StaticResource Caption}" />
+                                                    <TextBlock x:Name="CloudStatus" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                                                </DockPanel>
+                                                <ProgressBar x:Name="CloudUsageBar" Style="{StaticResource MacProgress}" Margin="0,6,0,0" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel x:Name="PanelFolder">
+                                <Border Style="{StaticResource GroupRow}">
+                                    <StackPanel Margin="36,0,0,0">
+                                        <TextBlock Style="{StaticResource RowTitle}" Text="{app:T '同步盘文件夹'}" />
+                                        <TextBlock Style="{StaticResource RowDesc}"
+                                                   Text="{app:T '网盘 PC 客户端的本地同步目录（例如中国移动云盘 PC 版的「同步盘」）。在另一台电脑同步前，先等网盘客户端把文件传完。'}" />
+                                        <DockPanel Margin="0,10,0,2">
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource MacButton}" Margin="8,0,0,0" Click="BtnBrowseFolder_Click" Content="{app:T '选择…'}" />
+                                            <TextBox x:Name="SyncFolderPath" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel x:Name="PanelWebDav">
+                                <Border Style="{StaticResource GroupRow}">
+                                    <StackPanel Margin="36,0,0,0">
+                                        <TextBlock Style="{StaticResource RowTitle}" Text="WebDAV / NAS" />
+                                        <TextBlock x:Name="WebDavHint" Style="{StaticResource RowDesc}" Text="{app:T '选一个预设填入地址模板，再按自己的情况修改。'}" />
+                                        <WrapPanel x:Name="WebDavPresets" Margin="0,8,0,0" />
+                                        <Grid Margin="0,8,0,2">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="96" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition /><RowDefinition /><RowDefinition />
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Grid.Row="0" Text="{app:T '服务器地址'}" Style="{StaticResource RowTitle}" />
+                                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="WebDavUrl" Margin="0,3" />
+                                            <TextBlock Grid.Row="1" Text="{app:T '用户名'}" Style="{StaticResource RowTitle}" />
+                                            <TextBox Grid.Row="1" Grid.Column="1" x:Name="WebDavUser" Margin="0,3" />
+                                            <TextBlock Grid.Row="2" Text="{app:T '密码'}" Style="{StaticResource RowTitle}" />
+                                            <PasswordBox Grid.Row="2" Grid.Column="1" x:Name="WebDavPassword" Margin="0,3" ToolTip="{app:T '使用 Windows DPAPI 加密保存'}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel x:Name="PanelS3">
+                                <Border Style="{StaticResource GroupRow}">
+                                    <StackPanel Margin="36,0,0,0">
+                                        <TextBlock Style="{StaticResource RowTitle}" Text="{app:T 'S3 兼容存储'}" />
+                                        <TextBlock Style="{StaticResource RowDesc}" Text="{app:T 'AWS S3、Cloudflare R2、MinIO 等。Secret Key 使用 Windows DPAPI 加密保存。'}" />
+                                        <Grid Margin="0,10,0,2">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="96" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Grid.Row="0" Text="Endpoint" Style="{StaticResource RowTitle}" />
+                                            <TextBox Grid.Row="0" Grid.Column="1" x:Name="S3Endpoint" Margin="0,3"
+                                                     ToolTip="{app:T '例如 https://&lt;account&gt;.r2.cloudflarestorage.com；AWS 留空'}" />
+                                            <TextBlock Grid.Row="1" Text="Region" Style="{StaticResource RowTitle}" />
+                                            <TextBox Grid.Row="1" Grid.Column="1" x:Name="S3Region" Margin="0,3" Width="160" HorizontalAlignment="Left" ToolTip="{app:T 'R2 填 auto'}" />
+                                            <TextBlock Grid.Row="2" Text="Bucket" Style="{StaticResource RowTitle}" />
+                                            <TextBox Grid.Row="2" Grid.Column="1" x:Name="S3Bucket" Margin="0,3" />
+                                            <TextBlock Grid.Row="3" Text="Access Key" Style="{StaticResource RowTitle}" />
+                                            <TextBox Grid.Row="3" Grid.Column="1" x:Name="S3AccessKey" Margin="0,3" />
+                                            <TextBlock Grid.Row="4" Text="Secret Key" Style="{StaticResource RowTitle}" />
+                                            <PasswordBox Grid.Row="4" Grid.Column="1" x:Name="S3SecretKey" Margin="0,3" />
+                                            <CheckBox Grid.Row="5" Grid.Column="1" x:Name="S3PathStyle" Style="{StaticResource Switch}" Margin="0,8,0,0"
+                                                      HorizontalAlignment="Left" Content="{app:T 'Path-style 访问（MinIO / R2 建议开启）'}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            <Border Style="{StaticResource RowSeparator}" Margin="52,0,0,0" />
+
+                            <Border Style="{StaticResource GroupRow}">
+                                <DockPanel>
+                                    <TextBox DockPanel.Dock="Right" x:Name="RemoteRoot" Width="220" VerticalAlignment="Center" />
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Teal}" Margin="0,0,12,0">
+                                        <ui:SymbolIcon Symbol="Folder24" Filled="True" FontSize="14" Foreground="White" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource RowTitle}" Text="{app:T '子目录 / 前缀'}" />
+                                        <TextBlock Style="{StaticResource RowDesc}" Text="{app:T '数据放在同步盘 / WebDAV 下的这个子目录（S3 为对象前缀）'}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                    </ContentControl>
+
+                    <!-- 同步内容 -->
+                    <TextBlock Style="{StaticResource GroupHeader}" Text="{app:T '同步内容'}" />
+                    <ContentControl Style="{StaticResource Group}">
+                        <StackPanel>
+                            <StackPanel x:Name="ScopePanel" />
+                            <Border Style="{StaticResource GroupRow}">
+                                <StackPanel Margin="36,0,0,0">
+                                    <TextBlock Style="{StaticResource RowTitle}" Text="{app:T '额外同步'}" />
+                                    <TextBlock Style="{StaticResource RowDesc}" Text="{app:T '每行一个 glob，相对游戏数据目录，例如 Screenshots/**'}" />
+                                    <TextBox x:Name="CustomIncludes" Height="72" Margin="0,10,0,2" Padding="8,6" AcceptsReturn="True"
+                                             TextWrapping="NoWrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
+                                             FontFamily="{StaticResource MonoFont}" FontSize="12" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ContentControl>
+                    <TextBlock Style="{StaticResource GroupFooter}" Text="{app:T '路径相对游戏数据目录；日志（*.log、Logs/）永远不同步。'}" />
+
+                    <!-- 本机 -->
+                    <TextBlock Style="{StaticResource GroupHeader}" Text="{app:T '本机'}" />
+                    <ContentControl Style="{StaticResource Group}">
+                        <StackPanel>
+                            <Border Style="{StaticResource GroupRow}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Indigo}" Margin="0,0,12,0">
+                                            <ui:SymbolIcon Symbol="Games24" Filled="True" FontSize="14" Foreground="White" />
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Style="{StaticResource RowTitle}" Text="{app:T '游戏数据目录'}" />
+                                            <TextBlock Style="{StaticResource RowDesc}" Text="{app:T '默认 %USERPROFILE%\\AppData\\LocalLow\\Colossal Order\\Cities Skylines II'}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <DockPanel Margin="36,10,0,2">
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource MacButton}" Margin="8,0,0,0" Click="BtnBrowseGame_Click" Content="{app:T '选择…'}" />
+                                        <TextBox x:Name="GameDataPath" />
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource RowSeparator}" Margin="52,0,0,0" />
+                            <Border Style="{StaticResource GroupRow}">
+                                <DockPanel>
+                                    <CheckBox DockPanel.Dock="Right" x:Name="ChkAutoOnExit" Style="{StaticResource Switch}" Click="ChkAutoOnExit_Click" />
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Green}" Margin="0,0,12,0">
+                                        <ui:SymbolIcon Symbol="ArrowSync24" FontSize="14" Foreground="White" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource RowTitle}" Text="{app:T '退出游戏后自动同步'}" />
+                                        <TextBlock Style="{StaticResource RowDesc}" Text="{app:T '检测到天际线2 退出后，自动把本机的改动同步到云端'}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource RowSeparator}" Margin="52,0,0,0" />
+                            <Border Style="{StaticResource GroupRow}">
+                                <DockPanel>
+                                    <TextBox DockPanel.Dock="Right" x:Name="DeviceName" Width="220" VerticalAlignment="Center" />
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Gray}" Margin="0,0,12,0">
+                                        <ui:SymbolIcon Symbol="Desktop24" Filled="True" FontSize="14" Foreground="White" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource RowTitle}" Text="{app:T '设备名'}" />
+                                        <TextBlock Style="{StaticResource RowDesc}" Text="{app:T '显示在历史版本里，用来区分是哪台电脑同步的'}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource RowSeparator}" Margin="52,0,0,0" />
+                            <Border Style="{StaticResource GroupRow}">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Style="{StaticResource StepButton}" Content="−" Tag="Parallelism:-1" Click="Step_Click" />
+                                        <TextBox x:Name="Parallelism" Width="48" Margin="6,0" HorizontalContentAlignment="Center" />
+                                        <Button Style="{StaticResource StepButton}" Content="+" Tag="Parallelism:1" Click="Step_Click" />
+                                    </StackPanel>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Orange}" Margin="0,0,12,0">
+                                        <ui:SymbolIcon Symbol="Flash24" Filled="True" FontSize="14" Foreground="White" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource RowTitle}" Text="{app:T '并发传输数'}" />
+                                        <TextBlock Style="{StaticResource RowDesc}" Text="{app:T '同时读写的文件数（1~16）'}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource RowSeparator}" Margin="52,0,0,0" />
+                            <Border Style="{StaticResource GroupRow}">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Style="{StaticResource StepButton}" Content="−" Tag="KeepVersions:-5" Click="Step_Click" />
+                                        <TextBox x:Name="KeepVersions" Width="48" Margin="6,0" HorizontalContentAlignment="Center" />
+                                        <Button Style="{StaticResource StepButton}" Content="+" Tag="KeepVersions:5" Click="Step_Click" />
+                                    </StackPanel>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Purple}" Margin="0,0,12,0">
+                                        <ui:SymbolIcon Symbol="Stack24" Filled="True" FontSize="14" Foreground="White" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource RowTitle}" Text="{app:T '云端保留版本数'}" />
+                                        <TextBlock Style="{StaticResource RowDesc}" Text="{app:T '「清理旧版本」时保留最新的这么多个版本'}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource RowSeparator}" Margin="52,0,0,0" />
+                            <Border Style="{StaticResource GroupRow}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource MacButton}" Click="BtnOpenConfig_Click" VerticalAlignment="Center"
+                                            Content="{app:T '在资源管理器中打开'}" />
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Gray}" Margin="0,0,12,0">
+                                        <ui:SymbolIcon Symbol="DocumentText24" Filled="True" FontSize="14" Foreground="White" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource RowTitle}" Text="{app:T '配置与日志'}" />
+                                        <TextBlock Style="{StaticResource RowDesc}" Text="{app:T '%LOCALAPPDATA%\\CS2CloudSync：config.json、sync.log、本地备份'}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                    </ContentControl>
+
+                    <!-- 后台与启动 -->
+                    <TextBlock Style="{StaticResource GroupHeader}" Text="{app:T '后台与启动'}" />
+                    <ContentControl Style="{StaticResource Group}">
+                        <StackPanel>
+                            <Border Style="{StaticResource GroupRow}">
+                                <DockPanel>
+                                    <CheckBox DockPanel.Dock="Right" x:Name="ChkCloseToTray" Style="{StaticResource Switch}" />
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Indigo}" Margin="0,0,12,0">
+                                        <ui:SymbolIcon Symbol="ArrowMinimize24" FontSize="14" Foreground="White" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource RowTitle}" Text="{app:T '关闭窗口时缩到托盘'}" />
+                                        <TextBlock Style="{StaticResource RowDesc}" Text="{app:T '程序继续在后台运行，退出游戏后才能自动同步。托盘图标右键可退出'}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource RowSeparator}" Margin="52,0,0,0" />
+                            <Border Style="{StaticResource GroupRow}">
+                                <DockPanel>
+                                    <CheckBox DockPanel.Dock="Right" x:Name="ChkAutoStart" Style="{StaticResource Switch}" />
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Gray}" Margin="0,0,12,0">
+                                        <ui:SymbolIcon Symbol="Power24" FontSize="14" Foreground="White" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource RowTitle}" Text="{app:T '开机自动启动'}" />
+                                        <TextBlock Style="{StaticResource RowDesc}" Text="{app:T '登录 Windows 后自动缩在托盘里运行'}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource RowSeparator}" Margin="52,0,0,0" />
+                            <Border Style="{StaticResource GroupRow}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Blue}" Margin="0,0,12,0">
+                                            <ui:SymbolIcon Symbol="Rocket24" Filled="True" FontSize="14" Foreground="White" />
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Style="{StaticResource RowTitle}" Text="{app:T 'Steam 启动项（推荐）'}" />
+                                            <TextBlock Style="{StaticResource RowDesc}"
+                                                       Text="{app:T 'Steam 库 → 天际线2 右键「属性」→「启动选项」填入下面这行。之后直接从 Steam 启动也会先同步、退出游戏后再同步。'}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <DockPanel Margin="36,10,0,2">
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource MacButton}" Margin="8,0,0,0" Click="BtnCopyLaunchOption_Click">
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Symbol="Copy24" FontSize="13" Margin="0,0,6,0" />
+                                                <TextBlock Text="{app:T '复制'}" />
+                                            </StackPanel>
+                                        </Button>
+                                        <TextBox x:Name="LaunchOption" IsReadOnly="True" FontFamily="{StaticResource MonoFont}" FontSize="12" />
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ContentControl>
+
+                    <!-- 本地备份 -->
+                    <TextBlock Style="{StaticResource GroupHeader}" Text="{app:T '本地备份'}" />
+                    <ContentControl Style="{StaticResource Group}">
+                        <StackPanel>
+                            <Border Style="{StaticResource GroupRow}">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Style="{StaticResource StepButton}" Content="−" Tag="SnapshotInterval:-5" Click="Step_Click" />
+                                        <TextBox x:Name="SnapshotInterval" Width="48" Margin="6,0" HorizontalContentAlignment="Center" />
+                                        <Button Style="{StaticResource StepButton}" Content="+" Tag="SnapshotInterval:5" Click="Step_Click" />
+                                        <TextBlock Text="{app:T '分钟'}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="6,0,14,0" />
+                                        <CheckBox x:Name="ChkSnapshots" Style="{StaticResource Switch}" />
+                                    </StackPanel>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Orange}" Margin="0,0,12,0">
+                                        <ui:SymbolIcon Symbol="Camera24" Filled="True" FontSize="14" Foreground="White" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource RowTitle}" Text="{app:T '游戏中存档快照'}" />
+                                        <TextBlock Style="{StaticResource RowDesc}" Text="{app:T '游戏运行时每隔一段时间、以及退出游戏时，给有变化且已写完的存档拍一份快照'}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource RowSeparator}" Margin="52,0,0,0" />
+                            <Border Style="{StaticResource GroupRow}">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Style="{StaticResource StepButton}" Content="−" Tag="BackupKeep:-5" Click="Step_Click" />
+                                        <TextBox x:Name="BackupKeep" Width="48" Margin="6,0" HorizontalContentAlignment="Center" />
+                                        <Button Style="{StaticResource StepButton}" Content="+" Tag="BackupKeep:5" Click="Step_Click" />
+                                        <TextBlock Text="{app:T '份'}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="6,0,14,0" />
+                                        <Button Style="{StaticResource StepButton}" Content="−" Tag="BackupMaxGB:-1" Click="Step_Click" />
+                                        <TextBox x:Name="BackupMaxGB" Width="48" Margin="6,0" HorizontalContentAlignment="Center" />
+                                        <Button Style="{StaticResource StepButton}" Content="+" Tag="BackupMaxGB:1" Click="Step_Click" />
+                                        <TextBlock Text="GB" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                    </StackPanel>
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource Badge}" Background="{DynamicResource Green}" Margin="0,0,12,0">
+                                        <ui:SymbolIcon Symbol="HardDrive24" Filled="True" FontSize="14" Foreground="White" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource RowTitle}" Text="{app:T '保留上限'}" />
+                                        <TextBlock Style="{StaticResource RowDesc}" Text="{app:T '每类最多保留的份数和总占用，超出时从最旧的删起'}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                    </ContentControl>
+
+                    <!-- 关于与更新 -->
+                    <TextBlock Style="{StaticResource GroupHeader}" Text="{app:T '关于与更新'}" />
+                    <ContentControl Style="{StaticResource Group}">
+                        <StackPanel>
+                            <Border Style="{StaticResource GroupRow}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" x:Name="BtnCheckUpdate" Style="{StaticResource MacButton}" Click="BtnCheckUpdate_Click"
+                                            VerticalAlignment="Center" Content="{app:T '检查更新'}" Margin="12,0,0,0" />
+                                    <CheckBox DockPanel.Dock="Right" x:Name="ChkAutoUpdate" Style="{StaticResource Switch}" Content="{app:T '自动检查'}" />
+                                    <Image DockPanel.Dock="Left" Source="pack://application:,,,/Assets/app.png" Width="24" Height="24" Margin="0,0,12,0"
+                                           RenderOptions.BitmapScalingMode="HighQuality" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Name="AboutVersion" Style="{StaticResource RowTitle}" Text="{app:T '天际存档箱'}" />
+                                        <TextBlock Style="{StaticResource RowDesc}" Text="{app:T '新版本由配置后台分发，下载后按服务器登记的 SHA-256 校验通过才会替换'}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                    </ContentControl>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- ═════════ HUD 提示(顶部居中浮出) ═════════ -->
+        <Border x:Name="ToastHost" Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,14,0,0"
+                Visibility="Collapsed" IsHitTestVisible="False">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="ToastShift" />
+            </Border.RenderTransform>
+            <Grid>
+                <Border Background="{DynamicResource Card}" CornerRadius="18" Effect="{StaticResource DialogShadow}" Opacity="0.6" />
+                <Border Background="{DynamicResource ToastBg}" CornerRadius="18" BorderBrush="{DynamicResource CardEdge}" BorderThickness="0.5" Padding="14,8,18,8">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon x:Name="ToastIcon" Symbol="CheckmarkCircle24" Filled="True" FontSize="18" Foreground="{DynamicResource Green}" />
+                        <TextBlock x:Name="ToastText" Margin="8,0,0,0" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" MaxWidth="520"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- ═════════ macOS 风格 Alert ═════════ -->
+        <Grid x:Name="DialogLayer" Grid.ColumnSpan="2" Visibility="Collapsed" Background="{DynamicResource Scrim}">
+            <Grid x:Name="DialogCard" Width="400" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <ScaleTransform x:Name="DialogScale" />
+                </Grid.RenderTransform>
+                <Border Background="{DynamicResource DialogBg}" CornerRadius="16" Effect="{StaticResource DialogShadow}" />
+                <Border Background="{DynamicResource DialogBg}" CornerRadius="16" BorderBrush="{DynamicResource CardEdge}" BorderThickness="0.5" Padding="24,24,24,18">
+                    <StackPanel>
+                        <Grid Width="60" Height="60" HorizontalAlignment="Center">
+                            <Image Source="pack://application:,,,/Assets/app.png" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <Border x:Name="DialogBadge" Width="26" Height="26" CornerRadius="13" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                    Margin="0,0,-6,-4" Background="{DynamicResource Orange}" BorderBrush="{DynamicResource DialogBg}" BorderThickness="2">
+                                <ui:SymbolIcon x:Name="DialogBadgeIcon" Symbol="Warning24" Filled="True" FontSize="13" Foreground="White" />
+                            </Border>
+                        </Grid>
+                        <TextBlock x:Name="DialogTitle" FontSize="15" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,14,0,0" />
+                        <TextBlock x:Name="DialogMessage" FontSize="12.5" Foreground="{DynamicResource LogInk}" TextAlignment="Center" TextWrapping="Wrap"
+                                   Margin="0,6,0,0" LineHeight="19" />
+                        <ContentPresenter x:Name="DialogExtra" Margin="0,12,0,0" />
+                        <StackPanel x:Name="DialogButtons" Margin="0,18,0,0" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</ui:FluentWindow>

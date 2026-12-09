@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>天际存档箱 SkyVault</title>
+  <link rel="icon" href="app.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <!-- 登录 / 激活 / 找回 -->
+  <main id="auth" class="auth" hidden>
+    <div class="auth-card">
+      <img src="app.png" alt="" class="logo">
+      <h1>天际存档箱</h1>
+      <p class="muted" id="auth-sub">登录后管理同步配置</p>
+
+      <div id="oidc-box" class="stack" hidden>
+        <button class="primary" type="button" id="btn-oidc">用统一认证登录</button>
+        <p class="muted" style="text-align:center;margin:0">或用账号密码</p>
+      </div>
+      <form id="form-login" class="stack">
+        <input name="username" placeholder="用户名" autocomplete="username" required>
+        <input name="password" type="password" placeholder="密码" autocomplete="current-password" required>
+        <button class="primary" type="submit">登录</button>
+        <div class="links"><a href="#activate">激活账号</a><a href="#recover">忘记密码</a></div>
+      </form>
+
+      <form id="form-activate" class="stack" hidden>
+        <input name="username" placeholder="用户名" autocomplete="username" required>
+        <input name="code" placeholder="激活码(管理员提供)" autocomplete="one-time-code" required>
+        <input name="password" type="password" placeholder="设置密码(至少 10 位)" autocomplete="new-password" minlength="10" required>
+        <input name="password2" type="password" placeholder="再输入一次" autocomplete="new-password" minlength="10" required>
+        <button class="primary" type="submit">激活</button>
+        <div class="links"><a href="#login">返回登录</a></div>
+      </form>
+
+      <form id="form-recover" class="stack" hidden>
+        <input name="username" placeholder="用户名" autocomplete="username" required>
+        <input name="code" placeholder="恢复码" required>
+        <input name="password" type="password" placeholder="新密码(至少 10 位)" autocomplete="new-password" minlength="10" required>
+        <input name="password2" type="password" placeholder="再输入一次" autocomplete="new-password" minlength="10" required>
+        <button class="primary" type="submit">重设密码</button>
+        <div class="links"><a href="#login">返回登录</a></div>
+      </form>
+      <p class="error" id="auth-error"></p>
+    </div>
+  </main>
+
+  <!-- 主界面 -->
+  <div id="app" class="shell" hidden>
+    <nav class="sidebar">
+      <div class="brand"><img src="app.png" alt=""><div><b>天际存档箱</b><small id="who"></small></div></div>
+      <a href="#config" data-page="config"><i class="dot blue"></i>同步配置</a>
+      <a href="#devices" data-page="devices"><i class="dot green"></i>设备</a>
+      <a href="#notes" data-page="notes"><i class="dot yellow"></i>秘钥箱</a>
+      <a href="#security" data-page="security"><i class="dot orange"></i>账号安全</a>
+      <a href="#admin" data-page="admin" id="nav-admin" hidden><i class="dot gray"></i>用户管理</a>
+      <button class="link logout" id="btn-logout">退出登录</button>
+    </nav>
+
+    <section class="content">
+      <div id="page-config" class="page">
+        <header><div><h2>同步配置</h2><p class="muted">桌面端登录后会自动拉取这里的配置。游戏目录、同步盘路径等本机相关的设置不在这里。</p></div>
+          <button class="primary" id="btn-save">保存</button></header>
+        <p class="muted small" id="config-meta"></p>
+
+        <h3>同步位置</h3>
+        <div class="group">
+          <div class="row"><label>存档存储</label>
+            <div class="segment" id="backend">
+              <button type="button" data-v="Cloud">云端账号</button><button type="button" data-v="SyncFolder">同步盘</button><button type="button" data-v="WebDav">WebDAV</button><button type="button" data-v="S3">S3</button>
+            </div></div>
+          <div class="row"><label>Mod 存储<small>云端账号不存 mod 文件</small></label>
+            <select id="mod-storage">
+              <option value="same">跟随存档</option><option value="SyncFolder">同步盘</option><option value="WebDav">WebDAV</option>
+              <option value="S3">S3</option><option value="none">仅订阅清单</option>
+            </select></div>
+          <div class="row" data-for="Cloud"><p class="muted">存档加密后存放在云端账号里,登录即可使用。</p></div>
+          <div class="row" data-uses="SyncFolder"><label>同步盘文件夹<small>各电脑路径相同时可在这里统一设置;不存在该路径的电脑会保留自己的设置</small></label><input id="sync-folder" placeholder="D:\OneDrive\CS2"></div>
+          <div class="row" data-uses="WebDav"><label>服务器地址</label><input id="webdav-url" placeholder="https://dav.jianguoyun.com/dav/"></div>
+          <div class="row" data-uses="WebDav"><label>用户名</label><input id="webdav-user"></div>
+          <div class="row" data-uses="WebDav"><label>密码 <span class="lock">🔒</span></label><input id="webdav-pass" type="password" autocomplete="off"></div>
+          <div class="row" data-uses="S3"><label>Endpoint</label><input id="s3-endpoint" placeholder="https://<account>.r2.cloudflarestorage.com"></div>
+          <div class="row" data-uses="S3"><label>Region</label><input id="s3-region" placeholder="auto"></div>
+          <div class="row" data-uses="S3"><label>Bucket</label><input id="s3-bucket"></div>
+          <div class="row" data-uses="S3"><label>Access Key <span class="lock">🔒</span></label><input id="s3-access" autocomplete="off"></div>
+          <div class="row" data-uses="S3"><label>Secret Key <span class="lock">🔒</span></label><input id="s3-secret" type="password" autocomplete="off"></div>
+          <div class="row" data-uses="S3"><label>Path-style</label><input id="s3-pathstyle" type="checkbox" class="switch"></div>
+          <div class="row"><label>子目录 / 前缀</label><input id="remote-root" placeholder="CS2CloudSync"></div>
+        </div>
+        <p class="muted small">🔒 标记的字段在浏览器里用你的密钥加密后才上传，服务器看不到明文。</p>
+
+        <h3>同步内容</h3>
+        <div class="group" id="scopes"></div>
+        <div class="group"><div class="row col"><label>额外同步(每行一个 glob)</label><textarea id="custom-includes" rows="3" placeholder="Screenshots/**"></textarea></div></div>
+
+        <h3>行为</h3>
+        <div class="group">
+          <div class="row"><label>退出游戏后自动同步</label><input id="auto-exit" type="checkbox" class="switch"></div>
+          <div class="row"><label>关闭窗口时缩到托盘</label><input id="close-tray" type="checkbox" class="switch"></div>
+          <div class="row"><label>游戏中存档快照</label><input id="snapshots" type="checkbox" class="switch"></div>
+          <div class="row"><label>快照间隔(分钟)</label><input id="snapshot-interval" type="number" min="5" max="120"></div>
+          <div class="row"><label>并发传输数</label><input id="parallelism" type="number" min="1" max="16"></div>
+          <div class="row"><label>云端保留版本数</label><input id="keep-versions" type="number" min="1" max="999"></div>
+          <div class="row"><label>本地备份每类保留份数</label><input id="backup-keep" type="number" min="1" max="200"></div>
+          <div class="row"><label>本地备份容量上限(GB)</label><input id="backup-gb" type="number" min="1" max="500"></div>
+          <div class="row"><label>自动检查更新</label><input id="auto-update" type="checkbox" class="switch"></div>
+          <div class="row"><label>外观</label><select id="theme"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></div>
+          <div class="row"><label>语言</label><select id="language"><option value="zh">中文</option><option value="en">English</option></select></div>
+        </div>
+      </div>
+
+      <div id="page-devices" class="page" hidden>
+        <header><div><h2>设备</h2><p class="muted">登录过的电脑及其最近一次同步情况。</p></div><button id="btn-devices-refresh">刷新</button></header>
+        <div class="group" id="devices"></div>
+      </div>
+
+      <div id="page-notes" class="page" hidden>
+        <header><div><h2>秘钥箱</h2><p class="muted">🔒 端到端加密:内容在浏览器里加密后才上传,服务器看不到。</p></div>
+          <button class="primary" id="btn-note-new">新建</button></header>
+        <div class="group" id="note-list" style="margin-top:20px"></div>
+      </div>
+
+      <div id="page-security" class="page" hidden>
+        <header><div><h2>账号安全</h2></div></header>
+        <h3>修改密码</h3>
+        <form class="group" id="form-password">
+          <div class="row"><label>当前密码</label><input name="old" type="password" autocomplete="current-password" required></div>
+          <div class="row"><label>新密码</label><input name="password" type="password" autocomplete="new-password" minlength="10" required></div>
+          <div class="row"><label>再输入一次</label><input name="password2" type="password" autocomplete="new-password" minlength="10" required></div>
+          <div class="row end"><button class="primary" type="submit">修改密码</button></div>
+        </form>
+        <h3>恢复码</h3>
+        <form class="group" id="form-recovery">
+          <div class="row"><p class="muted">忘记密码时，凭恢复码可以重设密码且不丢失已保存的凭据。重新生成后旧的恢复码立即失效。</p></div>
+          <div class="row"><label>当前密码</label><input name="old" type="password" autocomplete="current-password" required></div>
+          <div class="row end"><button type="submit">重新生成恢复码</button></div>
+        </form>
+        <h3>登录会话</h3>
+        <div class="group" id="sessions"></div>
+      </div>
+
+      <div id="page-admin" class="page" hidden>
+        <header><div><h2>用户管理</h2><p class="muted">只有管理员能建号。新用户凭激活码(7 天内有效)首次登录并设置密码。</p></div></header>
+        <form class="group" id="form-create-user">
+          <div class="row"><label>用户名</label><input name="username" pattern="[a-z0-9_.\-]{2,32}" placeholder="小写字母、数字、_ - ." required></div>
+          <div class="row"><label>管理员</label><input name="isAdmin" type="checkbox" class="switch"></div>
+          <div class="row end"><button class="primary" type="submit">创建并生成激活码</button></div>
+        </form>
+        <div class="group" id="users"></div>
+        <header><div><h2>客户端版本</h2><p class="muted" id="release-source">服务器定时从 GitHub Releases 拉取新版本,校验 SHA-256 后转存分发。</p></div>
+          <button class="small" id="btn-release-sync">立即检查</button></header>
+        <div class="group" id="releases"></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <div id="modal" class="modal" hidden><div class="modal-card"><h3 id="modal-title"></h3><div id="modal-body"></div><div class="modal-actions" id="modal-actions"></div></div></div>
+</body>
+</html>

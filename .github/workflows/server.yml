@@ -1,0 +1,76 @@
+name: server
+
+on:
+  push:
+    branches: [main]
+    paths: ['server/**', 'spec/**', 'chart/**', '.github/workflows/server.yml']
+  pull_request:
+    paths: ['server/**', 'spec/**', 'chart/**', '.github/workflows/server.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: cs2sync_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U test" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: azure/setup-helm@v4
+      - name: go.sum is up to date
+        run: go mod tidy && git diff --exit-code go.mod go.sum
+      - name: Vet
+        run: go vet ./...
+      - name: Go tests (PostgreSQL)
+        env:
+          TEST_DATABASE_URL: postgres://test:test@localhost:5432/cs2sync_test?sslmode=disable
+        run: go test -race -count=1 -v ./...
+      - name: Web crypto tests (vectors from spec/)
+        run: node --test webtest/*.test.mjs
+      - name: Lint Helm chart
+        working-directory: .
+        run: helm lint chart/cs2sync
+
+  image:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: false
+        with:
+          context: .
+          file: server/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/skyvault-server:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/skyvault-server:latest

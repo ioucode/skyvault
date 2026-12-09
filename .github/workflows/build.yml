@@ -1,0 +1,108 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Test Core
+        run: dotnet test tests/CS2Sync.Core.Tests -c Release --logger "console;verbosity=normal"
+
+  build-windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish single-file exe
+        shell: pwsh
+        run: |
+          # 打 v* tag 时版本号取自 tag,供自动更新比较
+          $ver = if ("${{ github.ref }}" -like "refs/tags/v*") { "${{ github.ref_name }}".TrimStart("v") } else { "0.1.0" }
+          dotnet publish src/CS2Sync.App/CS2Sync.App.csproj -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
+            -p:DebugType=none -p:Version=$ver -p:SourceRevisionId=${{ github.sha }} -o out
+          $hash = (Get-FileHash out\SkyVault.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  SkyVault.exe" | Set-Content -NoNewline out\SkyVault.exe.sha256
+      # 账户级产物额度(500MB)满了会失败;产物只是方便下载,别让它卡住后面的截图检查和发版
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: SkyVault-win-x64
+          path: |
+            out/SkyVault.exe
+            out/SkyVault.exe.sha256
+          retention-days: 7
+      - name: UI smoke test + screenshots
+        shell: pwsh
+        run: |
+          $game  = "$env:RUNNER_TEMP\game"
+          $cloud = "$env:RUNNER_TEMP\cloud"
+          $shots = "$env:RUNNER_TEMP\shots"
+          $save  = "$game\Saves\76561198000000000"
+          $mod   = "$game\.cache\Mods\mods_subscribed\75863_2"
+          New-Item -ItemType Directory -Force $save, $mod, "$game\Mods\MyMod", $cloud | Out-Null
+          Set-Content "$save\Metropolis.cok" ("x" * 300000)
+          Set-Content "$save\Metropolis.cok.cid" "cid"
+          Set-Content "$save\Riverside.cok" ("y" * 120000)
+          Set-Content "$mod\Mod.dll" ("m" * 50000)
+          Set-Content "$game\Mods\MyMod\MyMod.dll" "local"
+          Set-Content "$game\Player.log" "noise"
+          $cfgDir = "$env:LOCALAPPDATA\CS2CloudSync"
+          New-Item -ItemType Directory -Force $cfgDir | Out-Null
+          @{ Backend = "SyncFolder"; GameDataPath = $game; DeviceName = "CI-PC"; SyncFolder = @{ Path = $cloud } } |
+            ConvertTo-Json | Set-Content "$cfgDir\config.json"
+          $p = Start-Process out\SkyVault.exe -ArgumentList "--screenshot", $shots -PassThru
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "UI did not exit in time" }
+          if (Test-Path "$shots\crash.txt") { Get-Content "$shots\crash.txt"; throw "UI crashed" }
+          if (Test-Path "$shots\memory.txt") { Get-Content "$shots\memory.txt"; "### Memory`n``````n$(Get-Content -Raw "$shots\memory.txt")``````" >> $env:GITHUB_STEP_SUMMARY }
+          if ($p.ExitCode -ne 0) {
+            Get-WinEvent -LogName Application -MaxEvents 20 |
+              Where-Object { $_.ProviderName -match '\.NET Runtime|Application Error' } |
+              Select-Object -First 2 | ForEach-Object { $_.Message }
+            throw "UI exited with $($p.ExitCode)"
+          }
+          Get-Content "$shots\sync.log"
+          foreach ($n in "home", "login", "history", "backups", "notes", "settings", "dialog", "home-dark", "settings-dark", "dialog-dark") { if (-not (Test-Path "$shots\$n.png")) { throw "missing $n.png" } }
+          if (-not (Get-ChildItem -Recurse "$cloud\CS2CloudSync\manifests" -Filter *.json.gz)) { throw "no manifest pushed" }
+          # 第二轮:英文界面
+          $shotsEn = "$env:RUNNER_TEMP\shots\en"
+          @{ Backend = "SyncFolder"; GameDataPath = $game; DeviceName = "CI-PC"; Language = "en"; SyncFolder = @{ Path = $cloud } } |
+            ConvertTo-Json | Set-Content "$cfgDir\config.json"
+          $p = Start-Process out\SkyVault.exe -ArgumentList "--screenshot", $shotsEn -PassThru
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "English UI did not exit in time" }
+          if (Test-Path "$shotsEn\crash.txt") { Get-Content "$shotsEn\crash.txt"; throw "English UI crashed" }
+          foreach ($n in "home", "settings", "dialog") { if (-not (Test-Path "$shotsEn\$n.png")) { throw "missing en/$n.png" } }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: ui-screenshots
+          path: ${{ runner.temp }}/shots
+          retention-days: 1
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # SkyVault 服务器定时拉取 Release,下载时校验 GitHub 资产摘要与 .sha256 两处声明,再转存分发
+          $hash = (Get-FileHash out\SkyVault.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  SkyVault.exe" | Out-File -Encoding ascii -NoNewline out\SkyVault.exe.sha256
+          git log -1 --format=%B | Out-File -Encoding utf8 notes.md
+          gh release create "${{ github.ref_name }}" out/SkyVault.exe out/SkyVault.exe.sha256 --title "${{ github.ref_name }}" --notes-file notes.md

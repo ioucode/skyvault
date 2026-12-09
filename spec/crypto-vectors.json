@@ -1,0 +1,22 @@
+{
+  "kdfSalt": "AAECAwQFBgcICQoLDA0ODw==",
+  "password": "correct horse 电池 staple",
+  "iterations": 1000,
+  "recoveryCode": "ABCD-EFGH-JKMN-PQRS-TUVW-XYZ2-3456-789A",
+  "recoveryIterations": 100000,
+  "dataKey": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=",
+  "authKey": "gVHco4s2mrqVz6+rwJzMMdPOxrz/9RIuppYg9q/q3cs=",
+  "wrapKey": "rEaMvBajPbVVUGS/aCSKir5iA6zfvutEJ/BacihVEqc=",
+  "recoveryAuth": "wLPNp4rtTVeq9tQBm7bq9oG/sQ0ph1uB/cPwyXvwEgk=",
+  "recoveryWrap": "RQUYsz33aki0/zjATka9isqyWQ8cYKw1bZHwa7/Wwfo=",
+  "nonceWrap": "AAECAwQFBgcICQoL",
+  "nonceRecovery": "ZGVmZ2hpamtsbW5v",
+  "nonceSecrets": "yMnKy8zNzs/Q0dLT",
+  "wrappedKey": "AQABAgMEBQYHCAkKC5ftEFYmDwgasvDI96Jljvl6OQTGVNIPOLPIOot5Kd+HZI2GTBoS9YBUf/LYHXOQoQ==",
+  "wrappedKeyRecovery": "AWRlZmdoaWprbG1ub84rOthWz6mINW5IGs8bhu/26ACTD7pMxmzyPNiJWUcjskB+Vm1s9IZNNr5U+//2gg==",
+  "secretsJson": "{\"s3SecretKey\":\"sk-测试\",\"webdavPassword\":\"p@ss\"}",
+  "sealedSecrets": "AcjJysvMzc7P0NHS095r3dHgM8GwO+vIiJtaP/birx6YZHmQXsjXCdi+FgfcFABFgKgMSrPpuS+1jRgKwIj7fHi/L7OfivZphid0BjqOecc=",
+  "nonceNote": "MjM0NTY3ODk6Ozw9",
+  "noteJson": "{\"title\":\"家里 WiFi\",\"content\":\"密码：correct-horse\\n第二行\"}",
+  "sealedNote": "ATIzNDU2Nzg5Ojs8PRz5EOEq8bnjw0WyqUeibdatnkz+Sno+y8yDwu3S2Ow7+VcYt2gMEe8+QTUq2OMvQ8XDmoYsQN9ZGzhfSEySpA9GpOgQ/BOKzzub1RC0iKy1UKtzqcc="
+}

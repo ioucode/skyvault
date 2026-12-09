@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CS2Sync.Core/CS2Sync.Core.csproj" />
+    <Project Path="src/CS2Sync.App/CS2Sync.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CS2Sync.Core.Tests/CS2Sync.Core.Tests.csproj" />
+  </Folder>
+</Solution>
