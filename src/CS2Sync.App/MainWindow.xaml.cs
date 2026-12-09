@@ -1605,11 +1605,6 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     async Task CheckUpdateAsync(bool silent)
     {
-        if (string.IsNullOrWhiteSpace(_cfg.Account.ServerUrl))
-        {
-            if (!silent) Toast(L("未配置后台地址，无法自动检查更新"), AlertKind.Info);
-            return;
-        }
         try
         {
             var u = await Updater.CheckAsync(_cfg.Account.ServerUrl, CancellationToken.None);

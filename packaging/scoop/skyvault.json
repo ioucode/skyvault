@@ -1,0 +1,31 @@
+{
+  "version": "0.3.1",
+  "description": "Cloud save and mod sync tool for Cities: Skylines II (Windows WPF)",
+  "homepage": "https://ioucode.github.io/skyvault/",
+  "license": "Apache-2.0",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/ioucode/skyvault/releases/download/v0.3.1/SkyVault.exe"
+    }
+  },
+  "bin": "SkyVault.exe",
+  "shortcuts": [
+    [
+      "SkyVault.exe",
+      "SkyVault"
+    ]
+  ],
+  "checkver": {
+    "github": "https://github.com/ioucode/skyvault"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/ioucode/skyvault/releases/download/v$version/SkyVault.exe",
+        "hash": {
+          "url": "$url.sha256"
+        }
+      }
+    }
+  }
+}

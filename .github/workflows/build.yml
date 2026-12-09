@@ -101,8 +101,30 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # SkyVault 服务器定时拉取 Release,下载时校验 GitHub 资产摘要与 .sha256 两处声明,再转存分发
+          $tag = "${{ github.ref_name }}"
+          $ver = $tag.TrimStart("v")
           $hash = (Get-FileHash out\SkyVault.exe -Algorithm SHA256).Hash.ToLower()
           "$hash  SkyVault.exe" | Out-File -Encoding ascii -NoNewline out\SkyVault.exe.sha256
-          git log -1 --format=%B | Out-File -Encoding utf8 notes.md
-          gh release create "${{ github.ref_name }}" out/SkyVault.exe out/SkyVault.exe.sha256 --title "${{ github.ref_name }}" --notes-file notes.md
+          $msg = (git log -1 --format=%B).Trim()
+          @"
+          $msg
+
+          ---
+
+          ### Windows Client
+          - **Executable**: ``SkyVault.exe`` (Windows 10/11 x64 single-file, no installation required)
+          - **SHA-256**: ``$hash``
+
+          Verify in PowerShell:
+          ``````powershell
+          (Get-FileHash .\SkyVault.exe -Algorithm SHA256).Hash.ToLower() -eq "$hash"
+          ``````
+
+          ### Multi-Arch Server Image (GHCR)
+          ``````bash
+          docker pull ghcr.io/${{ github.repository_owner }}/skyvault-server:$ver
+          ``````
+
+          - Documentation & Manual: https://ioucode.github.io/skyvault/
+          "@ | Out-File -Encoding utf8 notes.md
+          gh release create "$tag" out/SkyVault.exe out/SkyVault.exe.sha256 --title "$tag" --notes-file notes.md

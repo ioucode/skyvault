@@ -30,21 +30,55 @@ static class Updater
 
     public static Version Current => typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 0);
 
-    /// <summary>有新版返回更新信息,已是最新(或服务器上还没有发布)返回 null。</summary>
-    public static async Task<UpdateInfo?> CheckAsync(string serverUrl, CancellationToken ct)
+    /// <summary>有新版返回更新信息,已是最新(或还没有发布)返回 null。未配置后台地址时回退到 GitHub Releases。</summary>
+    public static async Task<UpdateInfo?> CheckAsync(string? serverUrl, CancellationToken ct)
     {
-        var json = await Http.GetStringAsync(serverUrl.TrimEnd('/') + "/api/update/latest", ct);
-        var info = ReleaseFeed.ParseLatest(json);
+        UpdateInfo? info;
+        if (!string.IsNullOrWhiteSpace(serverUrl))
+        {
+            var json = await Http.GetStringAsync(serverUrl.TrimEnd('/') + "/api/update/latest", ct);
+            info = ReleaseFeed.ParseLatest(json);
+        }
+        else
+        {
+            info = await CheckGitHubAsync(ct);
+        }
         return info != null && ReleaseFeed.IsNewer(info.Version, Current) ? info : null;
     }
 
-    /// <summary>下载新版本(服务器 302 到对象存储),边写边算 SHA-256;与服务器登记的不一致就删除并报错。</summary>
-    public static async Task<string> DownloadAsync(string serverUrl, UpdateInfo u, IProgress<double>? progress, CancellationToken ct)
+    static async Task<UpdateInfo?> CheckGitHubAsync(CancellationToken ct)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{ReleaseFeed.DefaultGitHubRepo}/releases/latest");
+        req.Headers.Accept.ParseAdd("application/vnd.github+json");
+        using var resp = await Http.SendAsync(req, ct);
+        if (resp.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
+        resp.EnsureSuccessStatusCode();
+        var meta = ReleaseFeed.ParseGitHubLatest(await resp.Content.ReadAsStringAsync(ct));
+        if (meta == null) return null;
+        string sha;
+        if (meta.Sha256Url != null)
+        {
+            sha = ReleaseFeed.ParseSha256File(await Http.GetStringAsync(meta.Sha256Url, ct));
+            if (meta.DigestSha256 != null && !string.Equals(sha, meta.DigestSha256, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("GitHub 资产摘要与 .sha256 文件不一致");
+        }
+        else
+        {
+            sha = meta.DigestSha256!;
+        }
+        return new UpdateInfo(meta.Version, sha, meta.Size, meta.Notes, meta.ExeUrl);
+    }
+
+    /// <summary>下载新版本(优先直链或服务器 302),边写边算 SHA-256;与登记的不一致就删除并报错。</summary>
+    public static async Task<string> DownloadAsync(string? serverUrl, UpdateInfo u, IProgress<double>? progress, CancellationToken ct)
     {
         var dest = Path.Combine(Path.GetDirectoryName(Environment.ProcessPath)!, "SkyVault.update.exe");
+        var url = !string.IsNullOrEmpty(u.DownloadUrl)
+            ? u.DownloadUrl
+            : $"{serverUrl!.TrimEnd('/')}/api/update/download/{u.Version.ToString(3)}";
         using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         long done = 0;
-        using (var resp = await Http.GetAsync($"{serverUrl.TrimEnd('/')}/api/update/download/{u.Version.ToString(3)}", HttpCompletionOption.ResponseHeadersRead, ct))
+        using (var resp = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct))
         {
             resp.EnsureSuccessStatusCode();
             await using var src = await resp.Content.ReadAsStreamAsync(ct);
@@ -154,9 +188,10 @@ static class Updater
         catch (Exception ex) when (ex is WaitHandleCannotBeOpenedException or UnauthorizedAccessException) { }
     }
 
-    /// <summary>把更新结果报给配置后台(匿名,只有版本号、结果和原因),失败不影响任何事。</summary>
-    public static async Task ReportAsync(string serverUrl, Version from, Version to, bool success, string? reason)
+    /// <summary>把更新结果报给配置后台(匿名,只有版本号、结果和原因),无后台或失败不影响任何事。</summary>
+    public static async Task ReportAsync(string? serverUrl, Version from, Version to, bool success, string? reason)
     {
+        if (string.IsNullOrWhiteSpace(serverUrl)) return;
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));

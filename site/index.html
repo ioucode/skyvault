@@ -250,14 +250,15 @@ docker compose up -d</code></pre>
           打开浏览器访问你的服务端地址 → 点击「激活账号」，输入用户名、激活码并设置主密码，即可完成初始化并保存恢复码。
         </p>
 
-        <h3>配置 HTTPS 反向代理（Caddy 示例）</h3>
+        <h3>配置 HTTPS 反向代理（Caddy 自动证书）</h3>
+        <p>推荐直接使用仓库内置的自动 HTTPS 模板 <code>deploy/docker-compose.caddy.yml</code>（在 <code>.env</code> 中设置 <code>SKYVAULT_DOMAIN=skyvault.example.com</code> 与 <code>POSTGRES_PASSWORD</code>）：</p>
         <div class="code-block">
-          <pre><code>skyvault.example.com {
-    reverse_proxy 127.0.0.1:8080
-}</code></pre>
+          <pre><code>curl -fsSLO https://raw.githubusercontent.com/ioucode/skyvault/main/deploy/docker-compose.caddy.yml
+docker compose -f docker-compose.caddy.yml up -d
+docker compose -f docker-compose.caddy.yml exec skyvault /cs2sync-server create-user admin --admin</code></pre>
         </div>
         <p>
-          配置好域名与 HTTPS 后，在 Windows 客户端登录弹窗里填写 <code>https://skyvault.example.com</code>、用户名和密码即可连接。
+          配置好域名与 HTTPS 后，在 Windows 客户端登录弹窗里直接填写 <code>skyvault.example.com</code>（自动补全 <code>https://</code>）、用户名和密码即可连接。
         </p>
       </section>
 

@@ -11,7 +11,7 @@
 [![Docker](https://img.shields.io/badge/GHCR-amd64%20%7C%20arm64-2496ED?style=flat-square)](https://github.com/ioucode/skyvault/pkgs/container/skyvault-server)
 [![License](https://img.shields.io/badge/license-Apache--2.0-059669?style=flat-square)](LICENSE)
 
-[项目官网与完整手册](https://ioucode.github.io/skyvault/) · [下载客户端 (.exe)](https://github.com/ioucode/skyvault/releases/latest) · [更新日志](CHANGELOG.md) · [一键部署](#一键启动推荐) · [Kubernetes Helm 部署](#kubernetes-helm-部署)
+**简体中文** · [English](README_EN.md) · [项目官网与完整手册](https://ioucode.github.io/skyvault/) · [下载客户端 (.exe)](https://github.com/ioucode/skyvault/releases/latest) · [更新日志](CHANGELOG.md) · [一键部署](#一键启动推荐) · [Kubernetes Helm 部署](#kubernetes-helm-部署)
 
 </div>
 
@@ -56,7 +56,10 @@
 
 ## 快速开始（Windows 客户端）
 
-1. 前往 [GitHub Releases](https://github.com/ioucode/skyvault/releases/latest) 下载单文件 `SkyVault.exe`（可核对同目录 `SkyVault.exe.sha256`）。
+1. 前往 [GitHub Releases](https://github.com/ioucode/skyvault/releases/latest) 下载单文件 `SkyVault.exe`（可核对同目录 `SkyVault.exe.sha256`），或通过 Scoop 安装：
+   ```powershell
+   scoop install https://raw.githubusercontent.com/ioucode/skyvault/main/packaging/scoop/skyvault.json
+   ```
 2. 双击运行，在「设置 → 存储方式」选择任一后端：
    - **同步盘文件夹**（默认）：指向 OneDrive / 坚果云 / 中国移动云盘等本地同步目录（写入均为不可变新文件，不会产生冲突副本）。
    - **WebDAV / NAS**：内置坚果云、Nextcloud、群晖、QNAP、TrueNAS、OpenMediaVault 模板。
@@ -89,6 +92,16 @@ curl -fsSL https://raw.githubusercontent.com/ioucode/skyvault/main/deploy/quicks
 ```
 
 > 可通过环境变量自定义端口或管理员名，例如：`SKYVAULT_PORT=9090 ADMIN_USER=myadmin curl -fsSL https://raw.githubusercontent.com/ioucode/skyvault/main/deploy/quickstart.sh | bash`
+
+### 生产环境自动 HTTPS 部署（Caddy）
+
+如果服务器已有公网域名并放行 80/443 端口，可直接使用自带 Caddy 自动证书的 [deploy/docker-compose.caddy.yml](deploy/docker-compose.caddy.yml)：
+
+```bash
+# 在 .env 中填入 SKYVAULT_DOMAIN=skyvault.example.com 与 POSTGRES_PASSWORD=...
+docker compose -f deploy/docker-compose.caddy.yml up -d
+docker compose -f deploy/docker-compose.caddy.yml exec skyvault /cs2sync-server create-user admin --admin
+```
 
 ### 手动 Docker Compose 部署
 

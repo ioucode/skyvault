@@ -171,7 +171,8 @@ public partial class MainWindow
             catch (Exception e) when (e is HttpRequestException or TaskCanceledException or ArgumentException) { }
         }
         var (panel, value) = Fields((L("后台地址"), false), (L("用户名"), false), (L("密码"), true));
-        ((TextBox)panel.Children[1]).Text = initialUrl;
+        var urlBox = (TextBox)panel.Children[1];
+        urlBox.Text = initialUrl;
         ((TextBox)panel.Children[3]).Text = _cfg.Account.Username;
         var links = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 0) };
         foreach (var (text, hash) in new[] { (L("没有账号？去网页激活"), "#activate"), (L("忘记密码"), "#recover") })
@@ -179,7 +180,7 @@ public partial class MainWindow
             var link = new Button { Content = text, Style = (Style)FindResource("LinkButton") };
             link.Click += (_, _) =>
             {
-                var typedUrl = value(0);
+                var typedUrl = NormalizeServerUrl(value(0));
                 if (typedUrl.Length > 0) _cfg.Account.ServerUrl = typedUrl;
                 CloseDialog(-1);
                 OpenWeb(hash);
@@ -187,24 +188,52 @@ public partial class MainWindow
             links.Children.Add(link);
         }
         panel.Children.Add(links);
-        if (oidc)
+        var sso = new Button
         {
-            var sso = new Button { Content = L("用统一认证登录"), HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 12, 0, 0), Padding = new Thickness(0, 8, 0, 8) };
-            sso.Click += (_, _) =>
+            Content = L("用统一认证登录"),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Margin = new Thickness(0, 12, 0, 0),
+            Padding = new Thickness(0, 8, 0, 8),
+            Visibility = oidc ? Visibility.Visible : Visibility.Collapsed,
+        };
+        sso.Click += (_, _) =>
+        {
+            var typedUrl = NormalizeServerUrl(value(0));
+            if (typedUrl.Length > 0) _cfg.Account.ServerUrl = typedUrl;
+            CloseDialog(-1);
+            _ = OidcLoginAsync();
+        };
+        panel.Children.Add(sso);
+        if (!_headless)
+        {
+            CancellationTokenSource? probeCts = null;
+            string lastProbed = initialUrl;
+            urlBox.LostFocus += async (_, _) =>
             {
-                var typedUrl = value(0);
-                if (typedUrl.Length > 0) _cfg.Account.ServerUrl = typedUrl;
-                CloseDialog(-1);
-                _ = OidcLoginAsync();
+                var candidate = NormalizeServerUrl(urlBox.Text);
+                if (candidate.Length == 0 || candidate == lastProbed) return;
+                lastProbed = candidate;
+                probeCts?.Cancel();
+                probeCts?.Dispose();
+                probeCts = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+                var ct = probeCts.Token;
+                var enabled = false;
+                try
+                {
+                    using var p = new AccountClient(candidate);
+                    enabled = await p.OidcEnabledAsync(ct);
+                }
+                catch (Exception e) when (e is HttpRequestException or TaskCanceledException or ArgumentException) { }
+                if (!ct.IsCancellationRequested)
+                    sso.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
             };
-            panel.Children.Add(sso);
         }
         Dispatcher.BeginInvoke(() => (initialUrl.Length == 0 ? panel.Children[1] : _cfg.Account.Username.Length == 0 ? panel.Children[3] : panel.Children[5]).Focus(),
             System.Windows.Threading.DispatcherPriority.Input);
         if (await AlertAsync(L("登录云账号"), L("登录后配置随账号走，换电脑登录即可直接使用。"), [L("取消"), L("登录")], primary: 1, cancel: 0,
                 kind: AlertKind.Info, extra: panel, width: 380) != 1)
             return;
-        var url = value(0);
+        var url = NormalizeServerUrl(value(0));
         var user = value(1);
         var password = value(2);
         if (url.Length == 0 || user.Length == 0 || password.Length == 0)
@@ -269,8 +298,16 @@ public partial class MainWindow
         Notify(L("需要重新登录"), L("配置后台的登录已失效（可能在其他设备改了密码），请到设置里重新登录。"), AlertKind.Warning);
     }
 
+    /// <summary>规范化后台地址:未写协议时自动补全 https://。</summary>
+    static string NormalizeServerUrl(string? raw)
+    {
+        var s = (raw ?? "").Trim().TrimEnd('/');
+        if (s.Length == 0) return "";
+        return s.Contains("://", StringComparison.Ordinal) ? s : "https://" + s;
+    }
+
     /// <summary>配置后台地址(由用户在登录框填写或保存在 config.json)。</summary>
-    string ServerUrlInput() => (_cfg.Account.ServerUrl ?? "").Trim();
+    string ServerUrlInput() => NormalizeServerUrl(_cfg.Account.ServerUrl);
 
     /// <summary>账号操作统一的执行与报错。</summary>
     async Task AccountActionAsync(Func<Task> action)

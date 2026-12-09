@@ -2,6 +2,14 @@
 
 All notable changes to SkyVault are documented in this file.
 
+## [v0.3.1] - 2026-12-09
+
+### Added
+- **无自建后台自动更新**：当客户端未配置自定义后台地址时，自动回退至 GitHub Releases API 检查新版，下载并校验 `SkyVault.exe.sha256`（与 GitHub 资产摘要双重核对）后原地升级，保留 90 秒启动失败自动回滚保护。
+- **登录框后台地址体验优化**：未填协议时自动补全 `https://`；输入地址失焦后自动探测 OIDC 并动态展示统一认证按钮。
+- **部署与分发增强**：新增一键启动脚本（`deploy/quickstart.sh`）、带 Caddy 自动 HTTPS 的生产 Compose 模板（`deploy/docker-compose.caddy.yml`）、Scoop 安装清单（`packaging/scoop/skyvault.json`）及英文文档（`README_EN.md`）。
+- **官网与发布页**：GitHub Pages 官网新增 6 张 CI 实机截图灯箱画廊，GitHub Releases 自动生成标准校验说明与 GHCR 镜像拉取命令。
+
 ## [v0.3.0] - 2026-12-09
 
 ### Added
