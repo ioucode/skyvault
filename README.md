@@ -11,7 +11,7 @@
 [![Docker](https://img.shields.io/badge/GHCR-amd64%20%7C%20arm64-2496ED?style=flat-square)](https://github.com/ioucode/skyvault/pkgs/container/skyvault-server)
 [![License](https://img.shields.io/badge/license-Apache--2.0-059669?style=flat-square)](LICENSE)
 
-[项目官网与完整手册](https://ioucode.github.io/skyvault/) · [下载客户端 (.exe)](https://github.com/ioucode/skyvault/releases/latest) · [Docker 部署](#docker-compose-一键部署) · [Kubernetes Helm 部署](#kubernetes-helm-部署)
+[项目官网与完整手册](https://ioucode.github.io/skyvault/) · [下载客户端 (.exe)](https://github.com/ioucode/skyvault/releases/latest) · [更新日志](CHANGELOG.md) · [Docker 部署](#docker-compose-一键部署) · [Kubernetes Helm 部署](#kubernetes-helm-部署)
 
 </div>
 
@@ -24,6 +24,18 @@
 - **零侵入 Steam**：不注入 DLL、不改游戏本体，仅读写游戏数据目录与你选择的存储后端。
 - **开箱即用**：默认本地模式，无需部署服务端即可直接配合同步盘 / WebDAV / S3 / R2 使用。
 - **可选自建后台**：提供单二进制 Go 服务端与多架构 Docker 镜像（`linux/amd64`、`linux/arm64`），支持多机端到端加密配置同步、托管对象存储与客户端自动更新。
+
+## 界面预览
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/screenshots/home-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="site/assets/screenshots/home.png" />
+    <img src="site/assets/screenshots/home.png" alt="SkyVault 概览界面" width="880" />
+  </picture>
+</p>
+
+> 更多截图（深色模式、历史版本、本地备份、设置页）请见 [项目官网](https://ioucode.github.io/skyvault/#screenshots)。
 
 ## 同步范围
 
@@ -132,6 +144,8 @@ spec/               跨语言加密测试向量
 tests/              xUnit 单元测试
 ```
 
-## 许可证
+## 安全与许可证
 
-本项目基于 [Apache-2.0](LICENSE) 许可证开源。
+- 安全漏洞上报与加密机制请见 [SECURITY.md](SECURITY.md)。
+- 第三方依赖及许可声明请见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+- 本项目基于 [Apache-2.0](LICENSE) 许可证开源。

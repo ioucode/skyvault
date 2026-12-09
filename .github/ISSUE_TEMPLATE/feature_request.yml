@@ -1,0 +1,17 @@
+name: Feature Request
+description: 提出新功能建议或体验改进
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决什么问题 / 使用场景
+      placeholder: 例如：希望支持某种存储后端、某个同步策略或服务端管理能力...
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的实现方式
+      placeholder: 简述你希望看到的效果或交互方式

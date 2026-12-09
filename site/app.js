@@ -43,6 +43,26 @@
     block.appendChild(btn);
   });
 
+  // 截图灯箱预览
+  const lb = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lightbox-img');
+  const lbCap = document.getElementById('lightbox-caption');
+  const lbClose = document.getElementById('lightbox-close');
+  if (lb && lbImg && lbCap) {
+    const closeLb = () => { lb.hidden = true; lbImg.src = ''; };
+    document.querySelectorAll('.shot').forEach((fig) => {
+      fig.addEventListener('click', () => {
+        lbImg.src = fig.dataset.full || '';
+        lbImg.alt = fig.dataset.caption || '';
+        lbCap.textContent = fig.dataset.caption || '';
+        lb.hidden = false;
+      });
+    });
+    lb.addEventListener('click', (e) => { if (e.target === lb) closeLb(); });
+    if (lbClose) lbClose.addEventListener('click', closeLb);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !lb.hidden) closeLb(); });
+  }
+
   // 左侧目录滚动高亮
   const tocLinks = Array.from(document.querySelectorAll('.toc a'));
   const sections = tocLinks

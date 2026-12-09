@@ -1,0 +1,36 @@
+name: Bug Report
+description: 反馈客户端同步、界面或自建服务端的问题
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: 涉及组件
+      options:
+        - Windows 客户端 (SkyVault.exe)
+        - 同步核心 / 存储后端 (SyncFolder / WebDAV / S3)
+        - 自建服务端 (Go Server / Web)
+        - Docker / Helm 部署
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本号
+      placeholder: 例如 v0.3.0 或镜像 digest
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述与复现步骤
+      placeholder: 请描述发生了什么、预期行为以及复现步骤...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志（请先脱敏敏感信息）
+      placeholder: 客户端日志位于 %LOCALAPPDATA%\CS2CloudSync\sync.log；服务端日志可通过 docker compose logs 获取
+      render: text
